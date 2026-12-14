@@ -28,6 +28,12 @@ npm run tauri -- build --bundles nsis --ci
 
 构建结果位于 `apps/desktop/src-tauri/target/release/bundle/nsis`。可选云服务使用根目录 .env.example 中的客户端配置。切勿把服务端密钥编入桌面应用。云端代码见 [supabase](supabase)，自建服务说明见 [部署指南](deploy/cloud/README.md)。
 
+## 项目与撰稿
+
+**[xuge1324652022-boop](https://github.com/xuge1324652022-boop)** 负责产品设计、项目开发与主笔。
+
+**AI 协作撰稿与开发** · ChatGPT（OpenAI Codex）、DeepSeek、Google Antigravity
+
 ## 许可
 
 项目原创代码采用 [MIT License](LICENSE)。第三方依赖、商标、图标及技能保留各自的许可与权利。参见 [第三方许可](docs/third-party)、[技能声明](apps/desktop/public/agent-skill-notices.txt) 和 [技能来源](agent-skills/sources.lock.json)。
