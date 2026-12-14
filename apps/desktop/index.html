@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- 提供 Vite 桌面入口和 React 应用挂载节点。 -->
+
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/product-logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Personal Hub Desktop</title>
+    <script>
+      (function () {
+        try {
+          var raw = window.localStorage.getItem('personal-hub:settings-v2');
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.state && parsed.state.theme === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

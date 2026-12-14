@@ -1,0 +1,37 @@
+{
+  "name": "personal-hub-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal Hub Desktop - AI 驱动的个人数字工作台",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@personal-hub/desktop",
+    "build": "npm run build --workspace=@personal-hub/desktop",
+    "preview": "npm run preview --workspace=@personal-hub/desktop",
+    "test:functions": "npx tsx scripts/run-function-tests.mts",
+    "tauri": "npm run tauri --workspace=@personal-hub/desktop --",
+    "lint": "eslint .",
+    "test": "npm run test:functions && tsc --noEmit -p apps/desktop/tsconfig.json"
+  },
+  "keywords": [
+    "personal-hub",
+    "tauri",
+    "react",
+    "ai-agent",
+    "productivity"
+  ],
+  "author": "个人项目 · 产品与工程设计",
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "happy-dom": "^21.0.4",
+    "tsx": "^4.23.15",
+    "typescript-eslint": "^8.74.0"
+  }
+}

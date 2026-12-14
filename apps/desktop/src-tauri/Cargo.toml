@@ -1,0 +1,86 @@
+[package]
+name = "app"
+version = "1.0.0"
+description = "Personal Hub Desktop"
+authors = ["Personal Hub contributors"]
+license = "MIT"
+edition = "2024"
+rust-version = "1.90"
+default-run = "app"
+
+[profile.release]
+# 发布二进制剥离符号表，抬高静态反编译的门槛
+strip = "symbols"
+
+[[bin]]
+name = "app"
+path = "src/main.rs"
+
+[lib]
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+default = []
+# 仅限专用测试构建使用：允许注入本地 mock 鉴权服务；正式发布构建绝不开启
+travel-auth-test-override = []
+
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+indexmap = { version = "=1.9.3", features = ["std"] }
+
+[dependencies]
+aes-gcm = "0.10.3"
+zeroize = "1"
+serde_json = "1.0"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+serde = { version = "1.0", features = ["derive"] }
+log = "0.4"
+tauri = { version = "2.12.5", features = [] }
+tauri-plugin-log = "2"
+tauri-plugin-window-state = "2"
+url = "2.5"
+tokio = { version = "1", features = ["sync", "time", "macros", "rt-multi-thread", "net", "io-util"] }
+tokio-util = "0.7"
+futures-util = "0.3"
+bytes = "1"
+base64 = "0.22"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "native-tls", "socks", "stream"] }
+tauri-plugin-deep-link = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+rusqlite = { version = "0.40", features = ["bundled", "fallible_uint"] }
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.10"
+argon2 = "0.5"
+subtle = "2.6"
+ruzstd = "0.8"
+csv = "1.4"
+zip = { version = "4.6", default-features = false, features = ["deflate"] }
+quick-xml = "0.42"
+indexmap = { version = "=1.9.3", features = ["std"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.6"
+windows = { version = "0.62.2", features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Storage_Streams",
+    "Win32_Foundation",
+    "Win32_Security_WinTrust",
+    "Win32_Security_Cryptography",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_Accessibility",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+    "Win32_System_Threading",
+    "Win32_Storage_Packaging_Appx",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Registry",
+] }
+

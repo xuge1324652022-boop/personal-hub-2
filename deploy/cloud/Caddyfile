@@ -1,0 +1,13 @@
+{$PROXY_DOMAIN} {
+  handle /.well-known/personal-hub.json {
+    header Content-Type application/json
+    respond `{"anonKey":"{$HUB_PUBLIC_KEY}"}` 200
+  }
+  @api path /auth/v1/* /rest/v1/* /functions/v1/* /storage/v1/* /realtime/v1/*
+  handle @api {
+    reverse_proxy api-gw:8000
+  }
+  handle {
+    respond "Personal Hub" 200
+  }
+}

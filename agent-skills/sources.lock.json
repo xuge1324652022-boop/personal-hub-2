@@ -1,0 +1,33 @@
+{
+  "MiniMax-AI/skills": {
+    "revision": "02853d885acb1abc157477ce00c4d98a8ed14a71",
+    "license": "MIT",
+    "files": {
+      "LICENSE": "eed4ccce37c2d24822da3bd9d5bee7bc12d494741de56ada513d0b97f537fcd0",
+      "skills/minimax-docx/LICENSE": "8288840186d6d3d6a0b74395e17448c06160b38e796963c7745f579631b47b01",
+      "skills/minimax-docx/SKILL.md": "45c169630f30b8f034bc7d53edf73d592fbd82e82188beec7da3ca1996a97fb5",
+      "skills/minimax-xlsx/SKILL.md": "4ffb70af6ccd00e90c3b14516d50a850ae0f2f1807a01d326aa1393e0067dd41",
+      "skills/minimax-pdf/SKILL.md": "8b0497ddd27da142deb09b570a56f702f95e5f3f1e192cfe1ae24421416a408d",
+      "skills/pptx-generator/SKILL.md": "6eeb36239fdef35ab133ca462e1ec4674cb96dd9c5cd63da39c29151899bda10"
+    }
+  },
+  "chencheng984/health-advisor": {
+    "revision": "334242b77f23e2c02144e5df5eeb780cc5e33f51",
+    "license": "MIT",
+    "files": {
+      "LICENSE": "cf73fed3ce348e973ff1855eafdfa971395b741d006d8ce0008c898bd361dd5e",
+      "SKILL.md": "b43535e80ee1998bf19aee5a310a5f25f5ef20364328f67f13db5b7a0a9ba393",
+      "references/sleep-and-recovery.md": "5968b8c0618deb5ca38b23da226e0db4a7d6c1ed1f219cebc7fb711bc5edb286",
+      "references/activity-and-training.md": "934d4e967a31f52a57d1a628a457e0ccd32c34638e2d1345203058c751e931a6"
+    }
+  },
+  "dungnotnull/physical-therapy-rehab-plan-agent-skill": {
+    "revision": "45dcc847386152521243498d26a6e87e041789e4",
+    "license": "MIT",
+    "files": {
+      "LICENSE": "fd014f7e849576d999310f841dd4c322e88f3840a0613aaaaf3dbeb7609b2b6f",
+      "skills/main.md": "6798daa135cfb340caef53f1b59b79db587cd9c01a65038022916343c9b5d162",
+      "skills/sub-safety-screener.md": "1f084610e360b24f8026a1d38029b8d32720fc528b3fba75d630be60e0d6b502"
+    }
+  }
+}

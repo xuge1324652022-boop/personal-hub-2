@@ -1,0 +1,15 @@
+# Supabase Project Configuration
+# 官方规范：项目级 Edge Functions 配置
+# dispatch-automation-digest 采用函数入口 x-cron-secret 独立强校验方案，因此配置 verify_jwt = false
+
+[functions.dispatch-automation-digest]
+verify_jwt = false
+import_map = "./functions/dispatch-automation-digest/deno.json"
+
+[functions.automation-recipients]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.watch-strava]
+verify_jwt = true
+import_map = "./functions/deno.json"

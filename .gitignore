@@ -1,0 +1,108 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Node / JS
+node_modules
+dist
+dist-ssr
+*.local
+
+# Rust / Tauri
+target/
+src-tauri/target/
+Cargo.lock
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS / Office temporary files
+.DS_Store
+Thumbs.db
+~$*.docx
+~$*.xlsx
+**/.temp/
+supabase/.temp/
+
+# TypeScript emit artifacts (repo is noEmit; never commit compiled twins)
+apps/desktop/src/**/*.js
+!apps/desktop/src/features/assistant/office/minimaxRuntime.js
+apps/desktop/vite.config.js
+packages/**/*.js
+packages/**/*.d.ts
+supabase/functions/**/*.js
+
+# Local npm cache / tool state
+.npm-cache/
+.mimosa/
+.zcode/
+.workbuddy-ai/
+temp/
+/产品LOGO/
+
+# Native collector staged from the exact npm lockfile version.
+/apps/desktop/src-tauri/resources/*
+!/apps/desktop/src-tauri/resources/agent-tools/
+/apps/desktop/src-tauri/resources/agent-tools/*
+apps/desktop/src-tauri/precompiled/
+
+# Local verification outputs, historical reports and Word design sources
+/docs/design/
+/docs/verification/screenshots/*
+!/docs/verification/screenshots/README.md
+/docs/verification/PERF-BASELINE.md
+/docs/CODE-REVIEW-2026-11-21.md
+/docs/CODE-REVIEW-2026-12-03.md
+/docs/verification/AGENT-CREDITS-2026-12-04.md
+/docs/verification/AGENT-MODULES-PORTABLE.md
+/docs/verification/HEALTH-V2-DELIVERY.md
+/docs/verification/M0-DELIVERY-ACCEPTANCE.md
+/docs/verification/M1-DELIVERY-ACCEPTANCE.md
+/docs/verification/M1-SCHEDULE-DELIVERY-ACCEPTANCE.md
+/docs/verification/M2-AI-STREAMING-DELIVERY-ACCEPTANCE.md
+/docs/verification/M2-SCHEDULE-RECOGNITION-ACCEPTANCE.md
+/docs/verification/M2-TASK-TOOLS-APPROVAL-ACCEPTANCE.md
+/docs/verification/M3-UNIT1-DELIVERY-ACCEPTANCE.md
+/docs/verification/M3-UNIT2-DELIVERY-ACCEPTANCE.md
+/docs/verification/TEST-STATUS.md
+/docs/verification/UI-V3-DELIVERY.md
+/docs/verification/docx-chat-attachment-2026-12-03.md
+/docs/verification/gaming-next-batch.md
+/docs/verification/next-round-fixes-2026-12-03.md
+/docs/verification/password-vault-email-report.md
+/docs/verification/password-vault-report.md
+/scripts/check-both-tocs.ps1
+/scripts/check-docx-toc.ps1
+/scripts/export-design-doc.ps1
+/scripts/generate-architecture-diagram.mjs
+/scripts/render_arch.py
+/scripts/test-toc-update.ps1
+/scripts/update-and-export-design-docs.ps1
+/scripts/update-word-doc.ps1
+/scripts/verify-doc-pages.ps1
+/Personal_Hub_Desktop_Development_Spec_v1.0.md
+/Personal_Hub_Desktop_完整开发文档.docx
+
+# 云端部署包为构建产物，由 scripts/package-cloud.cjs 生成
+/deploy/*.tar.gz
+
+# 本地临时目录与截图缓存
+/tmp/
+/.screenshots/

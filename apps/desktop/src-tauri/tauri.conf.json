@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Personal Hub",
+  "version": "1.0.0",
+  "identifier": "com.personalhub.desktop",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Personal Hub Desktop",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 980,
+        "minHeight": 640,
+        "visible": false,
+        "resizable": true,
+        "fullscreen": false,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: https: data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://*.supabase.co wss://*.supabase.co https://api.openai.com https://api.deepseek.com https://generativelanguage.googleapis.com https://api.anthropic.com https://api.suunto.com https://github.com https://objects.githubusercontent.com http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; media-src 'self' data: blob:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "personalhub"
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "windows": {
+      "nsis": {
+        "installerHooks": "installer-hooks.nsh"
+      }
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "android": {
+      "debugApplicationIdSuffix": ".debug"
+    },
+    "resources": {
+      "../../../LICENSE": "licenses/Personal-Hub-MIT.txt",
+      "../public/agent-skill-notices.txt": "licenses/agent-skill-notices.txt",
+      "icons/icon.ico": "personal-hub-logo.ico",
+      "resources/agent-tools/ccusage.exe": "agent-tools/ccusage.exe",
+      "../../../docs/third-party/minimax-code.txt": "licenses/minimax-code.txt",
+      "../../../docs/third-party/ccusage-MIT.txt": "licenses/ccusage-MIT.txt"
+    }
+  }
+}

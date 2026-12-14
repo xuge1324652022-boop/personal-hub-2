@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Permissions for the local Personal Hub WebView",
+  "permissions": [
+    "core:default",
+    "core:window:default",
+    "window-state:default",
+    "deep-link:default",
+    "desktop-commands"
+  ],
+  "webviews": [
+    "main"
+  ]
+}

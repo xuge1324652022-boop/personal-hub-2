@@ -1,0 +1,410 @@
+/* ============================================================================
+   Personal Hub · Apple macOS Sequoia Design System
+   Translucent Vibrancy · Concentric Bento · Hairline Specular · Fluid Motion
+   ============================================================================ */
+
+:root {
+  --background: 228 18% 96.5%;
+  --foreground: 240 10% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 10% 10%;
+  --sidebar: 228 18% 94.5%;
+  --sidebar-foreground: 235 8% 30%;
+  --sidebar-active: 220 14% 89%;
+  --surface-subtle: 225 16% 95%;
+  --primary: 211 100% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 225 14% 93.5%;
+  --secondary-foreground: 240 10% 14%;
+  --muted: 225 14% 93.5%;
+  --muted-foreground: 235 6% 45%;
+  --accent: 220 16% 92%;
+  --accent-foreground: 240 10% 12%;
+  --destructive: 4 90% 58%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 228 12% 88.5%;
+  --input: 228 12% 85%;
+  --ring: 211 100% 50%;
+  --radius: 0.875rem;
+
+  /* Apple Sequoia Material Tokens */
+  --apple-sidebar-glass: rgba(242, 243, 248, 0.78);
+  --apple-toolbar-glass: rgba(250, 250, 253, 0.74);
+  --apple-popover-glass: rgba(255, 255, 255, 0.86);
+  --apple-card-bg: rgba(255, 255, 255, 0.92);
+  --apple-card-border: rgba(15, 23, 42, 0.065);
+  --apple-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --apple-card-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 8px 24px -6px rgba(15, 23, 42, 0.055);
+  --apple-card-shadow-hover:
+    0 2px 6px rgba(15, 23, 42, 0.045),
+    0 14px 32px -8px rgba(15, 23, 42, 0.09);
+  --apple-pill-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.1),
+    0 0.5px 1px rgba(0, 0, 0, 0.06);
+  --apple-segmented-track: rgba(118, 118, 128, 0.12);
+}
+
+.dark {
+  --background: 240 7% 7.5%;
+  --foreground: 240 10% 95%;
+  --card: 240 6% 12%;
+  --card-foreground: 240 10% 95%;
+  --sidebar: 240 7% 9.5%;
+  --sidebar-foreground: 235 8% 72%;
+  --sidebar-active: 240 6% 17%;
+  --surface-subtle: 240 6% 14.5%;
+  --primary: 210 100% 52%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 5% 16.5%;
+  --secondary-foreground: 240 10% 94%;
+  --muted: 240 5% 16%;
+  --muted-foreground: 235 6% 60%;
+  --accent: 240 5% 19%;
+  --accent-foreground: 240 10% 96%;
+  --destructive: 4 100% 62%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 5% 20%;
+  --input: 240 5% 22%;
+  --ring: 210 100% 56%;
+
+  /* Apple Sequoia Dark Material Tokens */
+  --apple-sidebar-glass: rgba(22, 22, 26, 0.76);
+  --apple-toolbar-glass: rgba(20, 20, 24, 0.74);
+  --apple-popover-glass: rgba(32, 32, 36, 0.86);
+  --apple-card-bg: rgba(28, 28, 32, 0.9);
+  --apple-card-border: rgba(255, 255, 255, 0.08);
+  --apple-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+  --apple-card-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.28),
+    0 12px 28px -8px rgba(0, 0, 0, 0.42);
+  --apple-card-shadow-hover:
+    0 4px 12px rgba(0, 0, 0, 0.36),
+    0 18px 38px -8px rgba(0, 0, 0, 0.55);
+  --apple-pill-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.42),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.12);
+  --apple-segmented-track: rgba(118, 118, 128, 0.24);
+}
+
+/* ============ Apple Typography & Global Polish ============ */
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+    'PingFang SC', 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+  letter-spacing: -0.008em;
+}
+
+/* Subtle macOS Overlay Scrollbars */
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: hsl(var(--foreground) / 0.14);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--foreground) / 0.26);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* ============ macOS Sequoia Shell Materials ============ */
+
+.apple-vibrancy-sidebar {
+  width: 244px;
+  background: var(--apple-sidebar-glass);
+  backdrop-filter: saturate(185%) blur(26px);
+  -webkit-backdrop-filter: saturate(185%) blur(26px);
+  border-right: 1px solid var(--apple-card-border);
+}
+
+.apple-vibrancy-toolbar {
+  height: 52px;
+  background: var(--apple-toolbar-glass);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border-bottom: 1px solid var(--apple-card-border);
+}
+
+.apple-vibrancy-popover {
+  background: var(--apple-popover-glass);
+  backdrop-filter: saturate(190%) blur(28px);
+  -webkit-backdrop-filter: saturate(190%) blur(28px);
+  border: 1px solid var(--apple-card-border);
+  box-shadow:
+    var(--apple-card-highlight),
+    0 20px 56px -10px rgba(0, 0, 0, 0.22);
+}
+
+/* ============ Apple Icon Squircle Badge ============ */
+
+.apple-icon-squircle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 26%;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+    0 1px 2.5px rgba(0, 0, 0, 0.16);
+  flex-shrink: 0;
+}
+
+/* ============ Apple Bento Card & Concentric Surfaces ============ */
+
+.apple-bento-card,
+.workspace-content :is(.bg-card.border, .health-panel, .profile-stat-strip, .workspace-stat-strip) {
+  background: var(--apple-card-bg);
+  border: 1px solid var(--apple-card-border);
+  border-radius: 20px;
+  box-shadow: var(--apple-card-highlight), var(--apple-card-shadow);
+  transition:
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+.apple-bento-interactive {
+  cursor: pointer;
+}
+.apple-bento-interactive:hover {
+  box-shadow: var(--apple-card-highlight), var(--apple-card-shadow-hover);
+  border-color: hsl(var(--primary) / 0.22);
+}
+
+/* ============ Apple Segmented Control ============ */
+
+.apple-segmented-root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--apple-segmented-track);
+  user-select: none;
+}
+
+.apple-segmented-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 8.5px;
+  background: hsl(var(--card));
+  box-shadow: var(--apple-pill-shadow);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.apple-segmented-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 8.5px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: hsl(var(--muted-foreground));
+  transition: color 180ms ease;
+  white-space: nowrap;
+}
+
+.apple-segmented-btn:hover {
+  color: hsl(var(--foreground) / 0.85);
+}
+
+.apple-segmented-btn[aria-selected='true'],
+.apple-segmented-btn[data-active='true'] {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+
+/* ============ Apple Switch (iOS / macOS Toggle) ============ */
+
+.apple-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 42px;
+  height: 25px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(120, 120, 128, 0.26);
+  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.dark .apple-switch {
+  background: rgba(120, 120, 128, 0.36);
+}
+.apple-switch[aria-checked='true'] {
+  background: #34c759;
+}
+.dark .apple-switch[aria-checked='true'] {
+  background: #30d158;
+}
+.apple-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.apple-switch-thumb {
+  width: 21px;
+  height: 21px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.2),
+    0 0.5px 1px rgba(0, 0, 0, 0.12);
+  transform: translateX(0);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.apple-switch[aria-checked='true'] .apple-switch-thumb {
+  transform: translateX(17px);
+}
+
+/* ============ Tactile Press Feedback ============ */
+
+@media (prefers-reduced-motion: no-preference) {
+  .apple-pressable {
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+  }
+  .apple-pressable:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+}
+
+/* ============ Unified Button & Control Refinements ============ */
+
+.workspace-content :is(button.bg-primary, .workspace-composer-action) {
+  border-radius: 10px;
+  font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 1px 2px hsl(var(--primary) / 0.28);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.workspace-content :is(button.bg-primary, .workspace-composer-action):hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.workspace-content :is(button.bg-primary, .workspace-composer-action):active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* ============ Smooth GPU Modal / Menu & Schedule Card Motion ============ */
+
+@keyframes apple-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes apple-popover-spring {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes apple-menu-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.schedule-course-card {
+  position: relative;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.schedule-course-card:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow:
+    0 6px 18px -6px rgba(15, 23, 42, 0.12),
+    0 2px 6px -2px rgba(0, 122, 255, 0.14);
+}
+
+.dark .schedule-course-card:hover {
+  box-shadow:
+    0 10px 24px -8px rgba(0, 0, 0, 0.55),
+    0 2px 8px -2px rgba(10, 132, 255, 0.22);
+}
+
+.schedule-course-card:active {
+  transform: translate3d(0, 0, 0) scale(0.988);
+  transition-duration: 110ms;
+}
+
+.schedule-card-action {
+  opacity: 0.72;
+  transform: scale(0.96);
+  transition:
+    opacity 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.schedule-course-card:hover .schedule-card-action,
+.schedule-card-action:focus-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .apple-modal-backdrop-in {
+    animation: apple-backdrop-fade 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .apple-modal-card-in {
+    will-change: transform, opacity;
+    animation: apple-popover-spring 230ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .apple-context-menu-in {
+    transform-origin: top left;
+    will-change: transform, opacity;
+    animation: apple-menu-pop 155ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-course-card,
+  .schedule-course-card:hover,
+  .schedule-course-card:active {
+    transform: none;
+    transition: none;
+  }
+}

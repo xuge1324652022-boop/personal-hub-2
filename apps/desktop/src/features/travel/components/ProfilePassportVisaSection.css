@@ -1,0 +1,402 @@
+/* 定义证件卡片、签证章和状态筛选的展示样式。 */
+
+.travel-document-register {
+  font-family: "Segoe UI Variable Text", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+}
+
+.travel-document-group-title {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  color: hsl(var(--foreground));
+}
+
+.travel-document-summary,
+.travel-document-count {
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.travel-document-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  container-type: inline-size;
+}
+
+.travel-document-row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(160px, .72fr) minmax(0, 2.55fr) auto;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  color: hsl(var(--foreground));
+}
+
+.travel-document-passport {
+  background: hsl(var(--card));
+}
+
+.travel-passport-band {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 16px 20px;
+  color: #fff4e7;
+  background-image: repeating-linear-gradient(130deg, transparent 0 4px, rgb(255 255 255 / 2.7%) 4px 5px);
+}
+
+.travel-passport-country {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 7px;
+  font-size: 12px;
+  color: #f0cea5;
+}
+
+.travel-passport-country span,
+.travel-visa-heading h4 span {
+  font-family: "Segoe UI Variable Text", sans-serif;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .07em;
+}
+
+.travel-passport-band h4,
+.travel-visa-heading h4 {
+  margin: 0;
+  font-family: Georgia, "Songti SC", SimSun, serif;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.travel-passport-primary {
+  margin-top: 3px;
+  padding: 1px 7px;
+  border: 1px solid #f0cea566;
+  border-radius: 5px;
+  color: #ffdfb8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.travel-document-content {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 15px 17px;
+  font-size: 13px;
+}
+
+.travel-passport-fields {
+  display: grid;
+  grid-template-columns: minmax(104px, 1fr) minmax(98px, 1fr) minmax(170px, 1.5fr);
+  gap: 10px 13px;
+  margin: 0;
+}
+
+.travel-passport-fields > div {
+  min-width: 0;
+}
+
+.travel-passport-fields dt,
+.travel-visa-label {
+  margin: 0 0 3px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.travel-passport-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.travel-document-number {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: .015em;
+}
+
+.travel-passport-holder {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.travel-passport-holder span {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .035em;
+  color: hsl(var(--muted-foreground));
+}
+
+.travel-document-date {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.travel-document-date time {
+  white-space: nowrap;
+}
+
+.travel-passport-validity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.travel-document-validity {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.travel-passport-validity-track {
+  flex: 1;
+  max-width: 144px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: hsl(var(--surface-subtle));
+}
+
+.travel-passport-validity-track > div {
+  height: 100%;
+  border-radius: inherit;
+}
+
+.travel-document-warning,
+.travel-document-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.travel-document-note {
+  color: hsl(var(--muted-foreground));
+  white-space: pre-line;
+}
+
+.travel-document-visa {
+  --visa-paper: #fbf7ed;
+  --visa-ink: #913c50;
+  --visa-fold: #c18c9363;
+  min-height: 118px;
+  border-color: color-mix(in srgb, var(--visa-ink) 17%, hsl(var(--border)));
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--visa-ink) 5%, transparent) .5px, transparent .75px) 0 0 / 6px 6px,
+    var(--visa-paper);
+}
+
+.dark .travel-document-visa {
+  --visa-paper: #251d20;
+  --visa-ink: #ef9ea9;
+  --visa-fold: #dc808769;
+}
+
+.travel-visa-stamp {
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: 77px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 134px;
+  height: 86px;
+  border: 5px double currentColor;
+  border-radius: 49% 51% 48% 52%;
+  color: var(--visa-ink);
+  opacity: .19;
+  transform: translateY(-50%) rotate(-13deg);
+  pointer-events: none;
+}
+
+.travel-visa-stamp::before,
+.travel-visa-stamp::after {
+  position: absolute;
+  content: "";
+}
+
+.travel-visa-stamp::before {
+  inset: 8px;
+  border: 1px dashed currentColor;
+  border-radius: 50%;
+}
+
+.travel-visa-stamp::after {
+  inset-inline: 25%;
+  inset-block-end: 27%;
+  height: 4px;
+  border-block: 1px solid currentColor;
+}
+
+.travel-visa-heading {
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  padding: 16px 20px;
+  border-inline-end: 1px dashed var(--visa-fold);
+  color: var(--visa-ink);
+}
+
+.travel-visa-heading h4 span {
+  display: inline-block;
+  margin-inline-start: 4px;
+}
+
+.travel-visa-heading p {
+  margin: 0;
+  color: hsl(var(--foreground) / .82);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.travel-visa-content {
+  gap: 6px;
+}
+
+.travel-visa-status,
+.travel-visa-details,
+.travel-visa-number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+}
+
+.travel-visa-stay {
+  font-weight: 650;
+}
+
+.travel-visa-details {
+  column-gap: 15px;
+  font-size: 12px;
+}
+
+.travel-visa-number {
+  gap: 3px 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.travel-visa-label {
+  margin: 0;
+  margin-inline-end: 4px;
+}
+
+.travel-document-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  align-self: start;
+  justify-self: end;
+  margin: 13px 12px 0 0;
+}
+
+.travel-document-action {
+  display: inline-grid;
+  width: 29px;
+  height: 29px;
+  flex: none;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--card) / .8);
+  color: hsl(var(--muted-foreground));
+}
+
+.travel-document-action:hover:not(:disabled) {
+  background: hsl(var(--surface-subtle));
+  color: hsl(var(--foreground));
+}
+
+.travel-document-action--danger:hover:not(:disabled) {
+  background: hsl(var(--destructive) / .09);
+  color: hsl(var(--destructive));
+}
+
+.travel-document-action:disabled {
+  opacity: .45;
+}
+
+.travel-document-action:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+@container (max-width: 815px) {
+  .travel-passport-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .travel-passport-fields > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 650px) {
+  .travel-document-row {
+    grid-template-columns: minmax(128px, 1fr) minmax(0, 2fr);
+  }
+
+  .travel-passport-band,
+  .travel-visa-heading {
+    grid-row: 1 / span 2;
+    padding-inline: 12px;
+  }
+
+  .travel-document-content {
+    padding: 12px;
+  }
+
+  .travel-document-actions {
+    grid-column: 2;
+    margin: 0 12px 10px 0;
+  }
+
+  .travel-visa-stamp {
+    inset-inline-end: 18px;
+    width: 115px;
+    height: 75px;
+  }
+}
+
+@container (max-width: 420px) {
+  .travel-document-row {
+    grid-template-columns: minmax(90px, .76fr) minmax(0, 2fr);
+  }
+
+  .travel-passport-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .travel-passport-band h4,
+  .travel-visa-heading h4 {
+    font-size: 16px;
+  }
+}

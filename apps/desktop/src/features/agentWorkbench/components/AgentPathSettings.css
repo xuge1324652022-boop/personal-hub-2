@@ -1,0 +1,28 @@
+/* 定义代理安装路径设置区的输入、状态和操作布局。 */
+
+.agent-paths-backdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(15, 18, 25, 0.42); backdrop-filter: blur(2px); }
+.agent-paths-panel { width: min(720px, calc(100vw - 48px)); max-height: min(78vh, 720px); overflow: auto; border-radius: 12px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); box-shadow: 0 24px 64px rgba(15, 18, 25, 0.28); padding: 16px 18px; }
+.agent-paths-panel header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.agent-paths-panel header strong { display: block; font-size: 14px; font-weight: 650; }
+.agent-paths-panel header small { display: block; margin-top: 3px; font-size: 11.5px; color: hsl(var(--muted-foreground)); }
+.agent-paths-panel header button { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: hsl(var(--muted-foreground)); }
+.agent-paths-panel header button:hover { background: hsl(var(--surface-subtle)); color: hsl(var(--foreground)); }
+.agent-paths-notice { margin: 0 0 8px; font-size: 12px; color: hsl(var(--primary)); }
+.agent-environment-status { margin: 12px 0; font-size: 12px; }
+.agent-environment-status button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid hsl(var(--border)); border-radius: 6px; }
+.agent-environment-status button:disabled { opacity: 0.5; }
+.agent-environment-status dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 12px; margin-top: 10px; }
+.agent-environment-status dd { color: hsl(var(--muted-foreground)); }
+.agent-paths-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.agent-paths-panel li { display: grid; grid-template-columns: 1fr; gap: 7px; padding: 9px 0; border-top: 1px solid hsl(var(--border) / 0.7); }
+.agent-paths-meta strong { font-size: 12.5px; font-weight: 600; }
+.agent-paths-meta small { display: block; margin-top: 2px; font-size: 11px; color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
+.agent-paths-meta small.is-found { color: hsl(var(--primary)); }
+.agent-paths-meta small.is-missing { color: hsl(var(--muted-foreground)); }
+.agent-paths-controls { display: flex; gap: 6px; }
+.agent-paths-controls input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: hsl(var(--background)); color: hsl(var(--foreground)); font-size: 11.5px; }
+.agent-paths-controls button { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); font-size: 11.5px; color: hsl(var(--foreground)); }
+.agent-paths-controls button:hover:not(:disabled) { background: hsl(var(--surface-subtle)); }
+.agent-paths-controls button:disabled { opacity: 0.5; }
+.agent-paths-spin { animation: agent-paths-rotate 1s linear infinite; }
+@keyframes agent-paths-rotate { to { transform: rotate(360deg); } }

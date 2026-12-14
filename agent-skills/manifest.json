@@ -1,0 +1,34 @@
+{
+  "health-review": {
+    "title": "健康咨询",
+    "source": "chencheng984/health-advisor/SKILL.md"
+  },
+  "sleep-review": {
+    "title": "睡眠分析",
+    "source": "chencheng984/health-advisor/references/sleep-and-recovery.md"
+  },
+  "rehab-support": {
+    "title": "康复与运动恢复",
+    "source": "dungnotnull/physical-therapy-rehab-plan-agent-skill/skills/sub-safety-screener.md"
+  },
+  "office-word": {
+    "title": "文档写作",
+    "source": "MiniMax-AI/skills/skills/minimax-docx/SKILL.md"
+  },
+  "office-sheet": {
+    "title": "表格分析",
+    "source": "MiniMax-AI/skills/skills/minimax-xlsx/SKILL.md"
+  },
+  "office-slides": {
+    "title": "演示文稿",
+    "source": "MiniMax-AI/skills/skills/pptx-generator/SKILL.md"
+  },
+  "office-pdf": {
+    "title": "PDF 审阅",
+    "source": "MiniMax-AI/skills/skills/minimax-pdf/SKILL.md"
+  },
+  "meeting-actions": {
+    "title": "会议纪要",
+    "source": "local"
+  }
+}

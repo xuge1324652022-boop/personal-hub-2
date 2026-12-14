@@ -1,0 +1,22 @@
+services:
+  functions:
+    environment:
+      AUTOMATION_RECIPIENT_HMAC_SECRET: ${AUTOMATION_RECIPIENT_HMAC_SECRET:?Generate a verification secret}
+      CRON_SECRET: ${HUB_CRON_SECRET:?Generate a cron secret}
+      DISPATCH_DRY_RUN: "${DISPATCH_DRY_RUN:-true}"
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      STRAVA_TOKEN_KEY: ${STRAVA_TOKEN_KEY:?Generate a token encryption key}
+      STRAVA_CLIENT_ID: "${STRAVA_CLIENT_ID:-}"
+      STRAVA_CLIENT_SECRET: ${STRAVA_CLIENT_SECRET:-}
+  supavisor:
+    ports: !reset []
+  auth:
+    environment:
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET:-}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${API_EXTERNAL_URL}/callback
+  caddy:
+    environment:
+      HUB_PUBLIC_KEY: ${SUPABASE_PUBLISHABLE_KEY:?Missing publishable key}

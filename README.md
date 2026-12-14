@@ -1,0 +1,33 @@
+# Personal Hub
+
+**Windows x64 个人工作台 · v1.0.0**　[MIT](LICENSE) · [下载正式版](../../releases/tag/v1.0.0)
+
+在一个桌面应用里管理日程、任务、个人记录和 AI 对话。首次使用可以从空白工作台开始。公开发行版不附带开发者账号、课表、个人作品集、旅行记录或云端密钥。
+
+## 功能
+
+- **工作台与日程**　查看日历和项目，导入自己的课表图片或 CSV，管理待办和完成状态。
+- **AI 助手**　管理对话，使用办公和健康相关技能。调用模型需自行配置服务，部分请求会将所选内容发往模型提供商。
+- **个人记录**　管理健康与运动、游戏时长、旅行足迹、个人资料及密码库。
+- **同步与自动化**　支持配置兼容的 Supabase 服务和定时简报。第三方平台需分别授权，部分功能需要用户自行配置 API 密钥。
+
+## 安装
+
+从 Releases 下载 Windows x64 安装程序。可用 PowerShell 的 Get-FileHash 与 SHA256SUMS.txt 核对。此版本未签名，首次运行可能出现系统提示。已有用户请先备份本地数据。安装包不包含个人记录，升级不会主动清空同一应用标识下已有的数据。
+
+## 从源码构建
+
+Windows 环境需要 Git、Node.js 24、Rust stable MSVC、Visual Studio C++ 生成工具和 WebView2。请在仓库根目录执行。
+
+```powershell
+npm ci
+npm run lint
+npm test
+npm run tauri -- build --bundles nsis --ci
+```
+
+构建结果位于 `apps/desktop/src-tauri/target/release/bundle/nsis`。可选云服务使用根目录 .env.example 中的客户端配置。切勿把服务端密钥编入桌面应用。云端代码见 [supabase](supabase)，自建服务说明见 [部署指南](deploy/cloud/README.md)。
+
+## 许可
+
+项目原创代码采用 [MIT License](LICENSE)。第三方依赖、商标、图标及技能保留各自的许可与权利。参见 [第三方许可](docs/third-party)、[技能声明](apps/desktop/public/agent-skill-notices.txt) 和 [技能来源](agent-skills/sources.lock.json)。
