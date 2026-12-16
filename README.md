@@ -17,7 +17,19 @@
 
 ## 安装
 
-从 Releases 下载 Windows x64 安装程序。可用 PowerShell 的 Get-FileHash 与 SHA256SUMS-Signed.txt 核对。此版本未签名，首次运行可能出现系统提示。已有用户请先备份本地数据。安装包不包含个人记录，升级不会主动清空同一应用标识下已有的数据。
+从 [GitHub Releases](https://github.com/xuge1324652022-boop/personal-hub-2/releases/tag/v1.1.0) 下载 Windows x64 安装程序。已有用户请先备份本地数据。安装包不包含个人记录，升级不会主动清空同一应用标识下已有的数据。
+
+v1.1.0 使用项目自签证书。Edge 可能因下载记录较少而提示“不常下载”。该提示不能单独判断文件是否安全。请保留 SmartScreen 防护，无需安装根证书。若浏览器明确报毒或文件校验不符，请停止安装。
+
+已下载文件可在所在目录打开 PowerShell，执行以下命令。输出应与下方 SHA-256 完全一致。校验一致仅说明文件与发布版本相同。
+
+```powershell
+Get-FileHash .\Personal-Hub-1.1.0-Windows-x64-Signed-Setup.exe -Algorithm SHA256
+```
+
+`5B376F728E16ADA904C29D1602991CA15192BCD43F47EFB860E7271551992937`
+
+[微软 SmartScreen 信誉说明](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)
 
 ## 从源码构建
 

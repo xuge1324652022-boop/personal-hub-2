@@ -1,42 +1,52 @@
-name: Publish Windows installer to GitHub Packages
+name: Verify and publish Windows package
 on:
   workflow_dispatch:
   release:
     types: [published]
 permissions:
   contents: read
-  packages: write
 jobs:
-  publish:
-    if: github.repository == 'xuge1324652022-boop/personal-hub-2' && (github.ref == 'refs/heads/master' || github.ref == 'refs/tags/v1.1.0')
-    runs-on: ubuntu-latest
+  verify:
+    if: github.repository == 'xuge1324652022-boop/personal-hub-2' && (github.ref == 'refs/heads/master' || github.event_name == 'release')
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Check signed tag, public downloads and Authenticode
+        shell: pwsh
+        run: ./scripts/verify-windows-release.ps1
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'release'
+        with:
+          name: verified-windows
+          path: bundle/
+          retention-days: 1
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.event_name == 'release'
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-windows
+          path: bundle
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           registry-url: https://npm.pkg.github.com
           scope: '@xuge1324652022-boop'
-      - name: Verify signed release files
-        run: |
-          mkdir bundle
-          cp LICENSE bundle/
-          cp packaging/windows/{package.json,README.md} bundle/
-          cd bundle
-          for file in Personal-Hub-1.1.0-Windows-x64-Signed-Setup.exe PersonalHub-Local.cer SHA256SUMS-Signed.txt allowed_signers; do
-            curl -fsSL --retry 3 "https://github.com/xuge1324652022-boop/personal-hub-2/releases/download/v1.1.0/$file" -o "$file"
-          done
-          echo '95a9e722dd5acaff0ef21fdaad44dfd1c90fa4f215fb804df79877f696535ccd  SHA256SUMS-Signed.txt' | sha256sum -c -
-          sha256sum -c SHA256SUMS-Signed.txt
       - name: Publish and verify registry copy
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd bundle
-          npm publish --ignore-scripts
-          cd ..
-          npm pack @xuge1324652022-boop/personal-hub-desktop@1.1.0 --ignore-scripts
-          tar -xzf xuge1324652022-boop-personal-hub-desktop-1.1.0.tgz
+          version=$(node -p "require('./bundle/package.json').version")
+          (cd bundle && npm publish --ignore-scripts)
+          npm pack "@xuge1324652022-boop/personal-hub-desktop@$version" --ignore-scripts
+          tar -xzf "xuge1324652022-boop-personal-hub-desktop-$version.tgz"
           diff -qr bundle package
