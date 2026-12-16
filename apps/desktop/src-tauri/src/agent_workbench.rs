@@ -22,6 +22,8 @@ pub mod usage;
 mod codex_usage;
 #[path = "deepseek_usage.rs"]
 pub mod deepseek_usage;
+#[path = "agent_credit_runner.rs"]
+mod credit_runner;
 #[path = "agent_credits.rs"]
 pub mod credits;
 const AGENT_DB_FILENAME: &str = "agent-workbench.sqlite3";
@@ -58,6 +60,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
   (10, "0010_credit_balance.sql", include_str!("../migrations/agent_workbench/0010_credit_balance.sql")),
   (11, "0011_minimax.sql", include_str!("../migrations/agent_workbench/0011_minimax.sql")),
   (12, "0012_minimax_balance.sql", include_str!("../migrations/agent_workbench/0012_minimax_balance.sql")),
+  (13, "0013_credit_source_time.sql", include_str!("../migrations/agent_workbench/0013_credit_source_time.sql")),
 ];
 
 type RecordedTurnUsage = (String, Option<String>, i64, i64, i64, i64, i64);
@@ -207,7 +210,7 @@ pub fn set_agent_path_override(agent_id: &str, path: Option<&str>) -> Result<(),
   match path.map(str::trim).filter(|p| !p.is_empty()) {
     Some(p) => {
       if !trusted_agent(agent_id, Path::new(p)) {
-        return Err("请选择 Program Files 或本机 LocalAppData/Programs 中与该应用匹配的程序".into());
+        return Err("请选择默认安装目录或系统已注册官方安装路径中与该应用匹配的程序".into());
       }
       map.insert(agent_id.to_string(), p.to_string());
     }
@@ -225,20 +228,104 @@ pub fn set_agent_path_override(agent_id: &str, path: Option<&str>) -> Result<(),
   .map_err(|e| e.to_string())
 }
 
-fn trusted_agent(id: &str, path: &Path) -> bool {
-  let expected = match id {
-    "codex" => "codex.exe", "codebuddy" => "codebuddy.exe", "antigravity" => "Antigravity.exe",
-    "deepseek-harness" => "DeepSeek Harness.exe", "workbuddy" => "WorkBuddyAI.exe",
-    "zcode" => "ZCode.exe", "qoder" => "Qoder.exe", "trae-work-cn" => "TRAE SOLO CN.exe",
-    "traecode" => "Trae.exe", "kimi-code" => "Kimi Code.exe", "doubao" => "Doubao.exe",
-    _ => return false,
+type AgentExecutableSpec = (&'static str, &'static [&'static str], &'static [&'static str], Option<&'static str>);
+
+fn agent_executable_spec(id: &str) -> Option<AgentExecutableSpec> {
+  match id {
+    "codex" => Some(("codex.exe", &[], &[], None)),
+    "codebuddy" => Some(("codebuddy.exe", &[], &[], None)),
+    "antigravity" => Some(("Antigravity.exe", &[r"antigravity/Antigravity.exe", r"Antigravity/Antigravity.exe"], &["Antigravity"], None)),
+    "deepseek-harness" => Some(("DeepSeek Harness.exe", &[r"DeepSeek Harness/DeepSeek Harness.exe"], &["DeepSeek Harness"], None)),
+    "workbuddy" => Some(("WorkBuddyAI.exe", &[r"WorkBuddyAI/WorkBuddyAI.exe"], &["WorkBuddy AI", "WorkBuddyAI"], None)),
+    "zcode" => Some(("ZCode.exe", &[r"ZCode/ZCode.exe"], &["ZCode"], None)),
+    "qoder" => Some(("Qoder.exe", &[r"Qoder/Qoder.exe"], &["Qoder"], None)),
+    "trae-work-cn" => Some(("TRAE SOLO CN.exe", &[r"TRAE SOLO CN/TRAE SOLO CN.exe"], &["TraeWork CN", "TRAE SOLO CN", "TRAE Work CN"], None)),
+    "traecode" => Some(("Trae.exe", &[r"Trae/Trae.exe"], &["Trae", "TraeCode"], None)),
+    "kimi-code" => Some(("Kimi Code.exe", &["Kimi Code/Kimi Code.exe"], &["Kimi Code"], None)),
+    "doubao" => Some(("Doubao.exe", &[r"Doubao/Doubao.exe"], &["豆包", "Doubao"], None)),
+    "minimax-code" => Some(("MiniMax Code.exe", &[r"MiniMax Code/MiniMax Code.exe"], &["MiniMax Code"], Some("minimax-cn"))),
+    _ => None,
+  }
+}
+
+fn is_non_reparse_file(path: &Path) -> bool {
+  let Ok(meta) = std::fs::symlink_metadata(path) else {
+    return false;
   };
-  if !path.is_absolute() || path.to_string_lossy().starts_with(['\\','/']) { return false; }
+  if meta.file_type().is_symlink() || !meta.is_file() {
+    return false;
+  }
+  #[cfg(windows)]
+  {
+    use std::os::windows::fs::MetadataExt;
+    if meta.file_attributes() & 0x400 != 0 {
+      return false;
+    }
+  }
+  true
+}
+
+fn path_in_allowed_roots_or_registered(real: &Path, roots: &[PathBuf], registered: &[PathBuf]) -> bool {
+  roots.iter().any(|root| real.starts_with(root))
+    || registered.iter().any(|candidate| {
+      #[cfg(windows)]
+      {
+        real.as_os_str().eq_ignore_ascii_case(candidate.as_os_str())
+      }
+      #[cfg(not(windows))]
+      {
+        real == candidate
+      }
+    })
+}
+
+fn trusted_agent(id: &str, path: &Path) -> bool {
+  let Some((expected, _, names, scheme)) = agent_executable_spec(id) else {
+    return false;
+  };
+  if !path.is_absolute() || path.to_string_lossy().starts_with(['\\', '/']) || !is_non_reparse_file(path) {
+    return false;
+  }
   let Ok(real) = path.canonicalize() else { return false; };
-  real.is_file() && real.file_name().is_some_and(|n| n.eq_ignore_ascii_case(expected))
-    && ["ProgramFiles","ProgramFiles(x86)","LOCALAPPDATA"].iter()
-      .filter_map(|key| installation::env_dir(key).map(|dir| if *key == "LOCALAPPDATA" { dir.join("Programs") } else { dir }))
-      .filter_map(|root| root.canonicalize().ok()).any(|root| real.starts_with(root))
+  if !real.is_file() || !real.file_name().is_some_and(|n| n.eq_ignore_ascii_case(expected)) {
+    return false;
+  }
+  let roots: Vec<PathBuf> = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]
+    .iter()
+    .filter_map(|key| installation::env_dir(key).map(|dir| if *key == "LOCALAPPDATA" { dir.join("Programs") } else { dir }))
+    .filter_map(|root| root.canonicalize().ok())
+    .collect();
+  let mut registered: Vec<PathBuf> = installation::registered_executables(expected, names)
+    .into_iter()
+    .filter(|candidate| is_non_reparse_file(candidate))
+    .filter_map(|candidate| candidate.canonicalize().ok())
+    .collect();
+  if let Some(proto_path) = scheme
+    .and_then(|s| installation::protocol_executable(s, expected))
+    .filter(|candidate| is_non_reparse_file(candidate))
+    .and_then(|candidate| candidate.canonicalize().ok())
+  {
+    registered.push(proto_path);
+  }
+  path_in_allowed_roots_or_registered(&real, &roots, &registered)
+}
+
+pub(crate) fn resolve_signed_agent_executable(id: &str) -> Result<PathBuf, String> {
+  let Some((expected, rels, names, scheme)) = agent_executable_spec(id) else {
+    return Err(format!("未知的 Agent 标识：{id}"));
+  };
+  let candidate = agent_path_override(id)
+    .or_else(|| scheme.and_then(|s| installation::protocol_executable(s, expected)))
+    .or_else(|| installation::installed(expected, rels, names))
+    .ok_or_else(|| format!("未检测到已安装的 {expected}"))?;
+  if !trusted_agent(id, &candidate) {
+    return Err(format!("应用路径未在受信任安装目录或系统注册表中：{}", candidate.display()));
+  }
+  #[cfg(windows)]
+  if !signed_application(&candidate) {
+    return Err("无法验证应用数字签名，请安装官方签名版本".into());
+  }
+  Ok(candidate)
 }
 
 fn agent_path_override(id: &str) -> Option<PathBuf> {
@@ -904,41 +991,46 @@ fn signed_application(path: &Path) -> bool {
 }
 
 fn launch_agent_application(agent_id: &str) -> Result<String, String> {
-  let agents = get_available_agents();
-  let agent = agents
-    .iter()
-    .find(|a| a.id == agent_id)
-    .ok_or_else(|| format!("未知的 Agent 标识：{agent_id}"))?;
+  let (display_name, can_launch) = if agent_id == "minimax-code" {
+    ("MiniMax Code".to_string(), true)
+  } else {
+    let agents = get_available_agents();
+    let agent = agents
+      .iter()
+      .find(|a| a.id == agent_id)
+      .ok_or_else(|| format!("未知的 Agent 标识：{agent_id}"))?;
+    (agent.name.clone(), agent.can_launch_app)
+  };
 
   #[cfg(target_os = "windows")]
   {
-    if !agent.can_launch_app {
-      return Err(format!("该 Agent 暂无可启动的本地应用：{}", agent.name));
+    if !can_launch {
+      return Err(format!("该 Agent 暂无可启动的本地应用：{display_name}"));
     }
     if agent_id == "codex" {
-      Command::new("explorer.exe")
+      let mut cmd = Command::new("explorer.exe");
+      installation::strip_app_secret_env(&mut cmd);
+      cmd
         .arg(format!("shell:AppsFolder\\{}!App", installation::CODEX_PACKAGE))
         .spawn()
         .map_err(|e| format!("启动 Codex 应用失败：{e}"))?;
       return Ok("已成功拉起 Codex 应用".to_string());
     }
 
-    if let Some(exe_path) = &agent.executable_path {
-      if trusted_agent(agent_id, Path::new(exe_path)) {
-        if !signed_application(Path::new(exe_path)) {
-          return Err("无法验证应用数字签名，请安装官方签名版本".into());
-        }
-        Command::new(exe_path)
-          .spawn()
-          .map_err(|e| format!("启动 {} 失败：{e}", agent.name))?;
-        return Ok(format!("已启动 {}", agent.name));
-      } else {
-        return Err(format!("未在本机路径找到该应用：{exe_path}"));
-      }
-    }
+    let exe_path = resolve_signed_agent_executable(agent_id)?;
+    let mut cmd = Command::new(&exe_path);
+    installation::strip_app_secret_env(&mut cmd);
+    cmd
+      .spawn()
+      .map_err(|e| format!("启动 {display_name} 失败：{e}"))?;
+    return Ok(format!("已启动 {display_name}"));
   }
 
-  Err(format!("该 Agent 暂无可启动的本地路径：{agent_id}"))
+  #[cfg(not(target_os = "windows"))]
+  {
+    let _ = (display_name, can_launch);
+    Err(format!("该 Agent 暂无可启动的本地路径：{agent_id}"))
+  }
 }
 
 // ==========================================
@@ -1229,4 +1321,27 @@ mod tests {
     let _ = std::fs::remove_dir_all(&dir);
   }
 
+  #[test]
+  fn trusted_agent_allows_registered_custom_drive_and_rejects_unregistered() {
+    let dir = std::env::temp_dir().join(format!("ph_trust_{}", Uuid::new_v4()));
+    let default_root = dir.join("Programs");
+    let custom_dir = dir.join("CustomDrive").join("Qoder");
+    std::fs::create_dir_all(&default_root).unwrap();
+    std::fs::create_dir_all(&custom_dir).unwrap();
+    let custom_exe = custom_dir.join("Qoder.exe");
+    let decoy_exe = dir.join("Other").join("Qoder.exe");
+    std::fs::create_dir_all(decoy_exe.parent().unwrap()).unwrap();
+    std::fs::write(&custom_exe, []).unwrap();
+    std::fs::write(&decoy_exe, []).unwrap();
+
+    let roots = vec![default_root.canonicalize().unwrap()];
+    let registered = vec![custom_exe.canonicalize().unwrap()];
+    assert!(path_in_allowed_roots_or_registered(&custom_exe.canonicalize().unwrap(), &roots, &registered));
+    assert!(!path_in_allowed_roots_or_registered(&decoy_exe.canonicalize().unwrap(), &roots, &registered));
+    assert!(!trusted_agent("qoder", Path::new(r"\\server\share\Qoder.exe")));
+    assert!(!trusted_agent("qoder", &decoy_exe));
+    assert!(agent_executable_spec("minimax-code").is_some());
+
+    let _ = std::fs::remove_dir_all(&dir);
+  }
 }

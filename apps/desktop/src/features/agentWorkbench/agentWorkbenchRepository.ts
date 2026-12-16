@@ -4,6 +4,7 @@ import { isTauriEnvironment } from '@/shared/tauriEnvironment';
 import { invoke } from '@tauri-apps/api/core';
 import type {
   AgentId,
+  AgentUsageId,
   AgentInfo,
   AgentTokenRecord,
   AgentTokenStats,
@@ -49,6 +50,10 @@ class TauriAgentWorkbenchRepository {
     return invoke('agent_credit_usage', { profileId, includeDownload });
   }
 
+  async syncCreditUsage(profileId: string): Promise<CreditUsagePayload> {
+    return invoke('agent_credit_sync', { profileId });
+  }
+
   async importTraeCsv(profileId: string, bytes: Uint8Array): Promise<CreditSyncPayload> {
     return invoke('agent_credit_import_trae_csv', { profileId, bytes: Array.from(bytes) });
   }
@@ -57,7 +62,7 @@ class TauriAgentWorkbenchRepository {
     return invoke('agent_credit_set_trae_balance', { profileId, availableMinor });
   }
 
-  async launchApp(agentId: AgentId): Promise<string> {
+  async launchApp(agentId: AgentUsageId): Promise<string> {
     if (!this.isTauriAvailable()) return `已模拟启动 ${agentId}`;
     return invoke<string>('agent_workbench_launch_app', { agentId });
   }
@@ -142,8 +147,35 @@ export interface TraeBalancePayload {
   source: string;
 }
 
+export type PlatformSyncPhase =
+  | 'updated'
+  | 'unchanged'
+  | 'stale'
+  | 'already_running'
+  | 'missing'
+  | 'error';
+
+export interface PlatformCreditSyncStatus {
+  status: PlatformSyncPhase;
+  sourceObservedAt: number | null;
+  checkedAt: number;
+  detail: string;
+  hint: string | null;
+}
+
+export interface MiniMaxExpiryPayload {
+  expiresAt: number;
+  remainingMinor: number;
+}
+
 export interface CreditUsagePayload {
   traeSyncError: boolean;
+  checkedAt?: number;
+  platforms?: {
+    trae: PlatformCreditSyncStatus;
+    qoder: PlatformCreditSyncStatus;
+    minimax: PlatformCreditSyncStatus;
+  };
   trae: {
     usedMinor: number;
     records: number;
@@ -151,11 +183,15 @@ export interface CreditUsagePayload {
     lastDay: string | null;
     balance: TraeBalancePayload | null;
     lastSyncedAt: number | null;
+    recent7dUsedMinor?: number;
+    recent30dUsedMinor?: number;
   };
   minimaxUsedMinor?: number | null;
   minimaxGrantedMinor?: number | null;
   minimaxRemainingMinor?: number | null;
+  minimaxNextExpiry?: MiniMaxExpiryPayload | null;
   minimaxUpdatedAt?: number | null;
+  minimaxObservedAt?: number | null;
   qoder: { used: number; total: number; remaining: number; observedAt: number } | null;
 }
 

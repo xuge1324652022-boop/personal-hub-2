@@ -1,8 +1,12 @@
 # Personal Hub
 
-**Windows x64 个人工作台 · v1.0.0**　[MIT](LICENSE) · [下载正式版](../../releases/tag/v1.0.0)
+**Windows x64 个人工作台 · v1.1.0**　[MIT](LICENSE) · [下载正式版](https://github.com/xuge1324652022-boop/personal-hub-2/releases/tag/v1.1.0)
 
 在一个桌面应用里管理日程、任务、个人记录和 AI 对话。首次使用可以从空白工作台开始。公开发行版不附带开发者账号、课表、个人作品集、旅行记录或云端密钥。
+
+## v1.1.0 更新
+
+平台积分卡集中展示 TRAE、Qoder 和 MiniMax 的用量、余额及到期提醒。每分钟扫描本机记录，手动同步可在后台刷新 Qoder。TRAE 支持导入 CSV，MiniMax 需在客户端打开积分明细以更新缓存。
 
 ## 功能
 
@@ -13,7 +17,7 @@
 
 ## 安装
 
-从 Releases 下载 Windows x64 安装程序。可用 PowerShell 的 Get-FileHash 与 SHA256SUMS.txt 核对。此版本未签名，首次运行可能出现系统提示。已有用户请先备份本地数据。安装包不包含个人记录，升级不会主动清空同一应用标识下已有的数据。
+从 Releases 下载 Windows x64 安装程序。可用 PowerShell 的 Get-FileHash 与 SHA256SUMS-Signed.txt 核对。此版本未签名，首次运行可能出现系统提示。已有用户请先备份本地数据。安装包不包含个人记录，升级不会主动清空同一应用标识下已有的数据。
 
 ## 从源码构建
 

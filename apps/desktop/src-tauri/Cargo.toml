@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "1.0.0"
+version = "1.1.0"
 description = "Personal Hub Desktop"
 authors = ["Personal Hub contributors"]
 license = "MIT"
@@ -54,6 +54,8 @@ sha2 = "0.10"
 argon2 = "0.5"
 subtle = "2.6"
 ruzstd = "0.8"
+flate2 = "1.1"
+brotli = "9.1"
 csv = "1.4"
 zip = { version = "4.6", default-features = false, features = ["deflate"] }
 quick-xml = "0.42"
@@ -78,6 +80,8 @@ windows = { version = "0.62.2", features = [
     "Win32_System_Com",
     "Win32_System_WinRT",
     "Win32_System_Threading",
+    "Win32_System_JobObjects",
+    "Win32_System_StationsAndDesktops",
     "Win32_Storage_Packaging_Appx",
     "Win32_Storage_FileSystem",
     "Win32_System_Diagnostics_ToolHelp",

@@ -8,7 +8,13 @@ import { AgentUsageIdSchema, type AgentUsageId, type AgentPlatformTokenStats as 
 import { agentWorkbenchRepository } from '../agentWorkbenchRepository';
 import { useAgentWorkbenchStore } from '../agentWorkbenchStore';
 import { AgentLogo } from './AgentLogo';
-import { agentCreditsKey, updateAgentCreditCache } from './AgentCreditUsage';
+import {
+  agentCreditsKey,
+  formatErrorMessage,
+  summarizeCreditSync,
+  updateAgentCreditCache,
+  type CreditSyncBannerState,
+} from './AgentCreditUsage';
 
 interface AgentPlatformTokenStatsProps {
   platformStats?: PlatformTokenStats[];
@@ -17,6 +23,7 @@ interface AgentPlatformTokenStatsProps {
   peak: number | null;
   onSyncToken: () => Promise<void>;
   onOpenAuditModal: (agentId?: AgentUsageId) => void;
+  onCreditSyncStateChange?: (state: CreditSyncBannerState) => void;
   children: ReactNode;
 }
 
@@ -46,16 +53,10 @@ const fallbackNames: Record<string, string> = {
   'codebuddy-ide': 'CodeBuddy IDE',
 };
 
-type SyncStatus = {
-  profile?: string;
-  phase: 'idle' | 'syncing' | 'success' | 'unchanged' | 'error';
-  message?: string;
-};
-
-const idle: SyncStatus = { phase: 'idle' };
+const idle: CreditSyncBannerState = { phase: 'idle' };
 
 export function AgentPlatformTokenStats({
-  platformStats, loading, failed, peak, onSyncToken, onOpenAuditModal, children,
+  platformStats, loading, failed, peak, onSyncToken, onOpenAuditModal, onCreditSyncStateChange, children,
 }: AgentPlatformTokenStatsProps) {
   const { agents, usageSync, usageSyncError, isSyncingUsage, activeProfileId } =
     useAgentWorkbenchStore(useShallow((state) => ({
@@ -66,9 +67,14 @@ export function AgentPlatformTokenStats({
       activeProfileId: state.activeProfileId,
     })));
   const queryClient = useQueryClient();
-  const [creditState, setCreditState] = useState<SyncStatus>(idle);
+  const [creditState, setCreditState] = useState<CreditSyncBannerState>(idle);
   const csvInputRef = useRef<HTMLInputElement>(null);
   const visibleCreditState = creditState.profile === activeProfileId ? creditState : idle;
+
+  const updateCreditState = (next: CreditSyncBannerState) => {
+    setCreditState(next);
+    onCreditSyncStateChange?.(next);
+  };
 
   const statsList = useMemo(
     () => (platformStats ?? []).filter((stat) => stat.totalTokens > 0)
@@ -85,27 +91,31 @@ export function AgentPlatformTokenStats({
 
   const handleCreditSync = async () => {
     const profile = activeProfileId;
-    setCreditState({ profile, phase: 'syncing' });
+    updateCreditState({ profile, phase: 'syncing' });
+    const queryKey = agentCreditsKey(profile);
     try {
-      const usage = await queryClient.fetchQuery({
-        queryKey: agentCreditsKey(profile),
-        queryFn: () => agentWorkbenchRepository.getCreditUsage(profile, true),
-        staleTime: 0,
-      });
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      const usage = await agentWorkbenchRepository.syncCreditUsage(profile);
       if (!profileUnchanged(profile)) return;
-      const count = [usage.trae.records || usage.trae.balance, usage.qoder, usage.minimaxUsedMinor != null].filter(Boolean).length;
-      setCreditState({ profile, phase: usage.traeSyncError ? 'error' : 'success',
-        message: usage.traeSyncError ? '部分 TRAE 明细读取失败，已保留历史数据' :
-          `已检查本机记录 · ${count}/3 个平台有数据 · ${new Date().toLocaleTimeString('zh-CN')}` });
-    } catch {
-      if (profileUnchanged(profile)) setCreditState({ profile, phase: 'error', message: '读取失败，已保留上次记录' });
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData(queryKey, usage);
+      const summary = summarizeCreditSync(usage, new Date().toLocaleTimeString('zh-CN'));
+      updateCreditState({ profile, ...summary });
+    } catch (error) {
+      if (profileUnchanged(profile)) {
+        updateCreditState({
+          profile,
+          phase: 'error',
+          message: `同步失败：${formatErrorMessage(error, '已保留上次记录')}`,
+        });
+      }
     }
   };
 
   const handleCsvImport = async (file: File | undefined) => {
     if (!file) return;
     const profile = activeProfileId;
-    setCreditState({ profile, phase: 'syncing' });
+    updateCreditState({ profile, phase: 'syncing', message: '正在导入 TRAE CSV 明细…' });
     try {
       const result = await agentWorkbenchRepository.importTraeCsv(
         profile,
@@ -113,14 +123,18 @@ export function AgentPlatformTokenStats({
       );
       if (!profileUnchanged(profile)) return;
       await updateAgentCreditCache(queryClient, profile, result.usage, 'trae');
-      setCreditState({
+      updateCreditState({
         profile,
-        phase: result.imported > 0 ? 'success' : 'unchanged',
+        phase: result.imported > 0 || result.balanceUpdated ? 'success' : 'unchanged',
         message: result.message ?? `已导入 ${result.imported} 笔明细`,
       });
-    } catch {
+    } catch (error) {
       if (!profileUnchanged(profile)) return;
-      setCreditState({ profile, phase: 'error', message: '导入失败，请检查 CSV' });
+      updateCreditState({
+        profile,
+        phase: 'error',
+        message: `导入失败：${formatErrorMessage(error, '请检查 CSV 格式')}`,
+      });
     } finally {
       if (csvInputRef.current) csvInputRef.current.value = '';
     }
@@ -160,9 +174,10 @@ export function AgentPlatformTokenStats({
             disabled={visibleCreditState.phase === 'syncing'}
             data-testid="sync-credits-button"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition disabled:opacity-50 text-neutral-700 dark:text-neutral-300"
+            title="刷新 Qoder，扫描 MiniMax 和 TRAE"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${visibleCreditState.phase === 'syncing' ? 'animate-spin' : ''}`} />
-            {visibleCreditState.phase === 'syncing' ? '同步中…' : '同步平台积分'}
+            {visibleCreditState.phase === 'syncing' ? '后台同步中…' : '同步平台积分'}
           </button>
           <button
             type="button"
@@ -170,7 +185,7 @@ export function AgentPlatformTokenStats({
             disabled={visibleCreditState.phase === 'syncing'}
             data-testid="import-trae-csv-button"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-dashed border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition text-neutral-600 dark:text-neutral-400"
-            title="TRAE Work CN 官方导出明细 CSV 手动导入入口"
+            title="导入 TRAE 用量 CSV"
           >
             手动导入 TRAE CSV
           </button>
@@ -192,14 +207,6 @@ export function AgentPlatformTokenStats({
             </button>
         </div>
       </div>
-      <div className="profile-sync-status" aria-live="polite">
-        {visibleCreditState.message && (
-          <span data-testid="credit-sync-status" className={visibleCreditState.phase === 'error' ? 'text-red-500' : 'text-neutral-500 dark:text-neutral-400'}>
-            {visibleCreditState.message}
-          </span>
-        )}
-      </div>
-
 
       {(failed || usageSyncError) && (
         <p role="status" className="my-2 text-xs text-amber-700 dark:text-amber-400">

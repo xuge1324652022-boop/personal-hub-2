@@ -53,6 +53,7 @@ macro_rules! desktop_commands {
             agent_workbench => agent_workbench_sync_usage,
             agent_workbench::deepseek_usage => agent_workbench_import_deepseek_billing,
             agent_workbench::credits => agent_credit_usage,
+            agent_workbench::credits => agent_credit_sync,
             agent_workbench::credits => agent_credit_import_trae_csv,
             agent_workbench::credits => agent_credit_set_trae_balance,
             agent_workbench => agent_workbench_launch_app,

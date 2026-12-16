@@ -1,6 +1,6 @@
 {
   "name": "personal-hub-monorepo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Personal Hub Desktop - AI 驱动的个人数字工作台",
   "workspaces": [

@@ -101,14 +101,16 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
 name = "app"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "aes-gcm",
  "argon2",
  "base64 0.22.1",
+ "brotli",
  "bytes",
  "chrono",
  "csv",
+ "flate2",
  "futures-util",
  "indexmap 1.9.3",
  "log",

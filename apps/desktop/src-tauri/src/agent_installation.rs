@@ -26,6 +26,14 @@ const APP_SECRET_ENV_KEYS: &[&str] = &[
   "TEST_USER_EMAIL",
 ];
 
+/// 判断环境变量名是否属于本应用的高权限密钥（大小写不敏感）。
+pub fn is_app_secret_env_key(key: &std::ffi::OsStr) -> bool {
+  let Some(name) = key.to_str() else {
+    return false;
+  };
+  APP_SECRET_ENV_KEYS.iter().any(|secret| secret.eq_ignore_ascii_case(name))
+}
+
 /// 启动 agent / 桥接子进程前，从其环境中剥离本应用的高权限密钥。
 /// 仅做定向删除，保留 PATH、用户目录等正常变量，避免破坏厂商 CLI 的自身鉴权。
 pub fn strip_app_secret_env(cmd: &mut Command) {
@@ -164,9 +172,53 @@ fn registered_candidate(exe: &str, location: Option<&str>, icon: Option<&str>) -
   .find(|path| path.is_file())
 }
 
+#[cfg(any(windows, test))]
+fn command_executable_candidate(command: &str, exe: &str) -> Option<PathBuf> {
+  let trimmed = command.trim();
+  let raw = if let Some(rest) = trimmed.strip_prefix('"') {
+    rest.split_once('"')?.0
+  } else {
+    trimmed.split_whitespace().next()?
+  };
+  let path = PathBuf::from(raw.trim());
+  (path.is_absolute()
+    && !raw.starts_with(['\\', '/'])
+    && path.file_name().is_some_and(|name| name.eq_ignore_ascii_case(exe))
+    && path.is_file())
+  .then_some(path)
+}
+
 #[cfg(target_os = "windows")]
-fn registered(exe: &str, names: &[&str]) -> Option<PathBuf> {
+pub fn protocol_executable(scheme: &str, exe: &str) -> Option<PathBuf> {
   use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
+  for root in [&CURRENT_USER, &LOCAL_MACHINE] {
+    let Ok(entry) = root.open(format!(r"Software\Classes\{scheme}\shell\open\command")) else {
+      continue;
+    };
+    let Ok(command) = entry.get_string("") else {
+      continue;
+    };
+    if let Some(path) = command_executable_candidate(&command, exe) {
+      return Some(path);
+    }
+  }
+  None
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn protocol_executable(_: &str, _: &str) -> Option<PathBuf> {
+  None
+}
+
+#[cfg(target_os = "windows")]
+pub fn registered_executables(exe: &str, names: &[&str]) -> Vec<PathBuf> {
+  use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
+  let mut found = Vec::new();
+  let mut push_unique = |path: PathBuf| {
+    if !found.iter().any(|existing: &PathBuf| existing.as_os_str().eq_ignore_ascii_case(path.as_os_str())) {
+      found.push(path);
+    }
+  };
   let views = [
     (&CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion"),
     (&LOCAL_MACHINE, r"Software\Microsoft\Windows\CurrentVersion"),
@@ -175,12 +227,14 @@ fn registered(exe: &str, names: &[&str]) -> Option<PathBuf> {
   for (root, view) in views {
     if let Ok(entry) = root.open(format!(r"{view}\App Paths\{exe}"))
       && let Ok(value) = entry.get_string("") {
-        let path = PathBuf::from(value.trim().trim_matches('"'));
+        let trimmed = value.trim().trim_matches('"');
+        let path = PathBuf::from(trimmed);
         if path.is_absolute()
+          && !trimmed.starts_with(['\\', '/'])
           && path.file_name().is_some_and(|name| name.eq_ignore_ascii_case(exe))
           && path.is_file()
         {
-          return Some(path);
+          push_unique(path);
         }
       }
     if names.is_empty() {
@@ -199,11 +253,21 @@ fn registered(exe: &str, names: &[&str]) -> Option<PathBuf> {
         entry.get_string("InstallLocation").ok().as_deref(),
         entry.get_string("DisplayIcon").ok().as_deref(),
       ) {
-        return Some(path);
+        push_unique(path);
       }
     }
   }
-  None
+  found
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn registered_executables(_: &str, _: &[&str]) -> Vec<PathBuf> {
+  Vec::new()
+}
+
+#[cfg(target_os = "windows")]
+fn registered(exe: &str, names: &[&str]) -> Option<PathBuf> {
+  registered_executables(exe, names).into_iter().next()
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -274,5 +338,20 @@ mod tests {
     assert!(matches_product(" Qoder 0.5.14 ", &["Qoder"]));
     assert!(!matches_product("TRAE SOLO CN", &["TRAE", "TraeCode"]));
     assert!(!matches_product("Qoder Launcher", &["Qoder"]));
+  }
+
+  #[test]
+  fn command_executable_candidate_extracts_quoted_path_and_rejects_mismatch() {
+    let dir = std::env::temp_dir().join(format!("ph_proto_{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let exe = dir.join("MiniMax Code.exe");
+    std::fs::write(&exe, []).unwrap();
+    let cmd = format!("\"{}\" \"%1\"", exe.display());
+    assert_eq!(command_executable_candidate(&cmd, "MiniMax Code.exe"), Some(exe.clone()));
+    assert_eq!(command_executable_candidate(&cmd, "Other.exe"), None);
+    assert_eq!(command_executable_candidate(r"\\server\share\MiniMax Code.exe", "MiniMax Code.exe"), None);
+    assert!(is_app_secret_env_key(std::ffi::OsStr::new("supabase_service_role_key")));
+    assert!(!is_app_secret_env_key(std::ffi::OsStr::new("PATH")));
+    std::fs::remove_dir_all(&dir).unwrap();
   }
 }

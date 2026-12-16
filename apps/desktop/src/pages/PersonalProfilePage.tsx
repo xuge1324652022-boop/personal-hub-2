@@ -28,6 +28,7 @@ import {
   AgentCreditUsage,
   agentCreditsKey,
   useAgentCredits,
+  type CreditSyncBannerState,
 } from '@/features/agentWorkbench/components/AgentCreditUsage';
 import { useAuthStore } from '@/features/auth/authStore';
 import { getGamingPlaytimeSeconds } from '@/features/gaming/gamingRepository';
@@ -110,6 +111,7 @@ function ProfileAgentUsage({ daily, platformStats, loading, failed, onSyncToken,
   onOpenAudit: (agentId?: AgentUsageId) => void;
 }) {
   const credits = useAgentCredits();
+  const [creditSyncBanner, setCreditSyncBanner] = useState<CreditSyncBannerState>({ phase: 'idle' });
   const peak = useMemo(() => {
     let max = 0;
     for (const value of daily.values()) max = Math.max(max, value);
@@ -125,8 +127,14 @@ function ProfileAgentUsage({ daily, platformStats, loading, failed, onSyncToken,
         peak={peak}
         onSyncToken={onSyncToken}
         onOpenAuditModal={onOpenAudit}
+        onCreditSyncStateChange={setCreditSyncBanner}
       >
-        <AgentCreditUsage data={credits.data} failed={credits.isError} loading={credits.isLoading} />
+        <AgentCreditUsage
+          data={credits.data}
+          failed={credits.isError}
+          loading={credits.isLoading}
+          syncBanner={creditSyncBanner}
+        />
       </AgentPlatformTokenStats>
       <ProfileActivityHeatmap domain="token" values={daily} />
     </>
