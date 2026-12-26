@@ -13,6 +13,9 @@ git -c gpg.format=ssh -c "gpg.ssh.allowedSignersFile=$signers" verify-tag $tag
 if ($LASTEXITCODE) { throw 'Untrusted release tag' }
 $target = git rev-parse "$tag^{commit}"
 if ($LASTEXITCODE -or ($env:GITHUB_EVENT_NAME -eq 'release' -and $target -ne $env:GITHUB_SHA)) { throw 'Unexpected release commit' }
+# A manual retry may use a later workflow, but the packaged files must match the signed release.
+git diff --exit-code $target HEAD -- LICENSE packaging/windows
+if ($LASTEXITCODE) { throw 'Package metadata differs from signed release' }
 $body = git tag -l $tag --format='%(contents:body)'
 $dir = (New-Item -Type Directory -Path $OutputDirectory).FullName
 $exe = "Personal-Hub-$version-Windows-x64-Signed-Setup.exe"

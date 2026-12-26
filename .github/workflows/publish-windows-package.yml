@@ -1,6 +1,11 @@
 name: Verify and publish Windows package
 on:
   workflow_dispatch:
+    inputs:
+      publish_package:
+        description: Publish the verified current release to GitHub Packages
+        type: boolean
+        default: false
   release:
     types: [published]
 permissions:
@@ -12,13 +17,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # Checkout by commit so checkout does not replace the signed tag with its peeled SHA.
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Check signed tag, public downloads and Authenticode
         shell: pwsh
         run: ./scripts/verify-windows-release.ps1
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.publish_package
         with:
           name: verified-windows
           path: bundle/
@@ -26,7 +33,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: verify
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || inputs.publish_package
     permissions:
       contents: read
       packages: write
