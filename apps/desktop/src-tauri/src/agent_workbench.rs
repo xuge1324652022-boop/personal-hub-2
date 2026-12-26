@@ -61,7 +61,10 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
   (11, "0011_minimax.sql", include_str!("../migrations/agent_workbench/0011_minimax.sql")),
   (12, "0012_minimax_balance.sql", include_str!("../migrations/agent_workbench/0012_minimax_balance.sql")),
   (13, "0013_credit_source_time.sql", include_str!("../migrations/agent_workbench/0013_credit_source_time.sql")),
+  (14, "0014_usage_query_perf.sql", include_str!("../migrations/agent_workbench/0014_usage_query_perf.sql")),
 ];
+
+static USAGE_SYNC_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
 
 type RecordedTurnUsage = (String, Option<String>, i64, i64, i64, i64, i64);
 
@@ -1164,10 +1167,17 @@ pub async fn agent_workbench_sync_usage(
     .require_authorized_profile(&profile_id)
     .await
     .map_err(|reason| format!("账号归属校验失败：{reason}"))?;
-  tauri::async_runtime::spawn_blocking(move || {
-    let repo=AgentWorkbenchRepository::open_for_app(&app)?;
-    usage::sync(&app,&repo,&authorized,refresh_account.unwrap_or(false))
-  }).await.map_err(|e|e.to_string())?
+  // 串行化本机用量同步，防止并发扫描争夺 SQLite 写锁或重复拉起外部采集器。
+  let lock = USAGE_SYNC_LOCK.get_or_init(|| tokio::sync::Mutex::new(()));
+  let _guard = lock.lock().await;
+  let refresh = refresh_account.unwrap_or(false);
+  let result = tauri::async_runtime::spawn_blocking(move || {
+    let repo = AgentWorkbenchRepository::open_for_app(&app)?;
+    usage::sync(&app, &repo, &authorized, refresh)
+  })
+  .await
+  .map_err(|e| e.to_string())??;
+  Ok(result)
 }
 
 #[cfg(test)]

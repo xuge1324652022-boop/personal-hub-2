@@ -12,17 +12,36 @@ import {
 
 async function checkUsageIsolation() {
   const original = repo.syncUsage;
+  const originalStats = repo.getTokenStats;
   let calls = 0;
+  let statsCalls = 0;
+  const refreshFlags: boolean[] = [];
   const deferred: Array<() => void> = [];
-  repo.syncUsage = async () => {
+  repo.syncUsage = async (_profileId, refreshAccount = false) => {
     const syncedAt = ++calls;
+    refreshFlags.push(refreshAccount);
     await new Promise<void>(resolve => deferred.push(resolve));
     return { syncedAt, importedCount: 0, updatedCount: 0, coverage: [], accountUsage: [], localDailyUsage: {} };
+  };
+  repo.getTokenStats = async () => {
+    statsCalls += 1;
+    return {
+      totalInputTokens: 0,
+      totalCachedTokens: 0,
+      totalOutputTokens: 0,
+      totalReasoningTokens: 0,
+      totalTokens: 0,
+      recordsCount: 0,
+      estimatedCount: 0,
+      unknownUsageCount: 0,
+    };
   };
   try {
     const { syncAuthProfile, syncUsage } = store.getState();
     syncAuthProfile('A');
     const old = syncUsage();
+    assert.equal(store.getState().isSyncingUsage, true);
+    assert.equal(store.getState().isManualSyncingUsage, false);
     await syncUsage();
     assert.equal(calls, 1);
     syncAuthProfile('B');
@@ -35,11 +54,36 @@ async function checkUsageIsolation() {
     deferred[1]();
     await current;
     assert.equal(store.getState().usageSync?.syncedAt, 2);
+    assert.equal(store.getState().usageRevision, 1);
+    assert.equal(statsCalls, 1);
+
+    // 再次空轮询不递增 usageRevision，也不重复查 getTokenStats
+    const idleSync = syncUsage(false);
+    deferred[2]();
+    await idleSync;
+    assert.equal(store.getState().usageRevision, 1);
+    assert.equal(statsCalls, 1);
+
+    // 后台同步期间手动点击 syncUsage(true) 会排队接力执行，不丢点击
+    const bgSync = syncUsage(false);
+    const manualQueued = syncUsage(true);
+    assert.equal(store.getState().isManualSyncingUsage, true);
+    deferred[3]();
+    await bgSync;
+    assert.equal(calls, 5);
+    assert.equal(refreshFlags[4], true);
+    deferred[4]();
+    await manualQueued;
+    assert.equal(store.getState().isManualSyncingUsage, false);
+    assert.equal(store.getState().usageRevision, 2);
+
     syncAuthProfile('B');
     assert.equal(store.getState().tokenStats, null);
     assert.equal(store.getState().usageSync, null);
+    assert.equal(store.getState().usageRevision, 0);
   } finally {
     repo.syncUsage = original;
+    repo.getTokenStats = originalStats;
   }
 }
 

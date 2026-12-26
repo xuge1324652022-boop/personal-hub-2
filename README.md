@@ -1,12 +1,14 @@
 # Personal Hub
 
-**Windows x64 个人工作台 · v1.1.0**　[MIT](LICENSE) · [下载正式版](https://github.com/xuge1324652022-boop/personal-hub-2/releases/tag/v1.1.0)
+**Windows x64 个人工作台 · v1.1.1**　[MIT](LICENSE) · [下载正式版](https://github.com/xuge1324652022-boop/personal-hub-2/releases/tag/v1.1.1)
 
 在一个桌面应用里管理日程、任务、个人记录和 AI 对话。首次使用可以从空白工作台开始。公开发行版不附带开发者账号、课表、个人作品集、旅行记录或云端密钥。
 
-## v1.1.0 更新
+## v1.1.1 更新
 
-平台积分卡集中展示 TRAE、Qoder 和 MiniMax 的用量、余额及到期提醒。每分钟扫描本机记录，手动同步可在后台刷新 Qoder。TRAE 支持导入 CSV，MiniMax 需在客户端打开积分明细以更新缓存。
+- MiniMax Token 每天首次同步时核对完整历史，点击「同步 Token」也能补查旧记录。积分仍从本机缓存读取，缺少最新积分时请在 MiniMax 打开「积分明细」。
+- 同步平台积分时并行刷新 Qoder 和扫描本机记录。额度失效后保留历史用量，隐藏旧余额。
+- 精简用量卡片，按需展开各工具状态。后台同步时点击手动同步会排队执行。
 
 ## 功能
 
@@ -17,17 +19,17 @@
 
 ## 安装
 
-从 [GitHub Releases](https://github.com/xuge1324652022-boop/personal-hub-2/releases/tag/v1.1.0) 下载 Windows x64 安装程序。已有用户请先备份本地数据。安装包不包含个人记录，升级不会主动清空同一应用标识下已有的数据。
+从 [GitHub Releases](https://github.com/xuge1324652022-boop/personal-hub-2/releases/tag/v1.1.1) 下载 Windows x64 安装程序。已有用户请先备份本地数据。安装包不包含个人记录，升级不会主动清空同一应用标识下已有的数据。
 
-v1.1.0 使用项目自签证书。Edge 可能因下载记录较少而提示“不常下载”。该提示不能单独判断文件是否安全。请保留 SmartScreen 防护，无需安装根证书。若浏览器明确报毒或文件校验不符，请停止安装。
+v1.1.1 使用项目自签证书。Edge 可能因下载记录较少而提示“不常下载”。该提示不能单独判断文件是否安全。请保留 SmartScreen 防护，无需安装根证书。若浏览器明确报毒或文件校验不符，请停止安装。
 
 已下载文件可在所在目录打开 PowerShell，执行以下命令。输出应与下方 SHA-256 完全一致。校验一致仅说明文件与发布版本相同。
 
 ```powershell
-Get-FileHash .\Personal-Hub-1.1.0-Windows-x64-Signed-Setup.exe -Algorithm SHA256
+Get-FileHash .\Personal-Hub-1.1.1-Windows-x64-Signed-Setup.exe -Algorithm SHA256
 ```
 
-`5B376F728E16ADA904C29D1602991CA15192BCD43F47EFB860E7271551992937`
+`8C59F5887346E7AEB090B72AB3BFE1823E068E3840C553629A557E900A74662B`
 
 [微软 SmartScreen 信誉说明](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)
 
@@ -39,6 +41,7 @@ Windows 环境需要 Git、Node.js 24、Rust stable MSVC、Visual Studio C++ 生
 npm ci
 npm run lint
 npm test
+$env:RUSTFLAGS = "--remap-path-prefix=$HOME=/build"
 npm run tauri -- build --bundles nsis --ci
 ```
 

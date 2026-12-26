@@ -438,7 +438,8 @@ export function AgentCreditUsage({
     : data?.minimaxUpdatedAt
       ? '入库于 ' + localDate.format(data.minimaxUpdatedAt)
       : '待同步';
-  const qoderProgress = qoder ? computeCreditProgress(qoder.used, qoder.total) : null;
+  // 失效快照只展示历史用量，隐藏旧额度进度和余额。
+  const qoderProgress = qoder && !qoder.planInactive ? computeCreditProgress(qoder.used, qoder.total) : null;
   const minimaxProgress = computeCreditProgress(
     data?.minimaxUsedMinor,
     data?.minimaxGrantedMinor,
@@ -458,9 +459,6 @@ export function AgentCreditUsage({
       id="profile-agent-credits"
     >
       <h3 className="mb-1 text-sm font-semibold">平台积分</h3>
-      <p className="mb-2 text-xs text-muted-foreground">
-        每分钟扫描本机，手动同步可刷新 Qoder。
-      </p>
       <div className="mb-2 min-h-[1rem] text-xs" aria-live="polite">
         {visibleBanner?.phase === 'syncing' && (
           <p data-testid="credit-sync-status" className="text-neutral-600 dark:text-neutral-300">
@@ -583,10 +581,10 @@ export function AgentCreditUsage({
             <StatusBadge platform="qoder" status={qoderStatus} />
           </h4>
           <p className="mt-2 text-lg font-semibold tabular-nums" data-testid="qoder-credit-amount">
-            {qoder ? '已用 ' + amount.format(qoder.used) + ' Credits' : '—'}
+            {qoder ? (qoder.planInactive ? '历史已用 ' : '已用 ') + amount.format(qoder.used) + ' Credits' : '—'}
           </p>
           <p className="text-xs text-neutral-500 dark:text-neutral-400" data-testid="qoder-credit-detail">
-            {qoder
+            {qoder?.planInactive ? '暂无有效额度' : qoder
               ? `总额 ${amount.format(qoder.total)} · 剩余 ${amount.format(qoder.remaining)}`
               : '暂无额度'}
           </p>
@@ -645,7 +643,7 @@ export function AgentCreditUsage({
               {minimaxExpiryReminder.text}
             </p>
           )}
-          <p className="mt-2 text-xs text-muted-foreground">共享 · {minimaxTimeLabel}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{minimaxTimeLabel}</p>
           <StatusNote status={minimaxStatus} />
           {(minimaxStatus?.status === 'stale' ||
             minimaxStatus?.status === 'missing' ||
@@ -666,7 +664,7 @@ export function AgentCreditUsage({
           )}
           <details className="mt-2 text-xs text-muted-foreground">
             <summary className="cursor-pointer">数据来源</summary>
-            <p>来源为本机积分明细。</p>
+            <p>本机积分明细</p>
             {data?.minimaxObservedAt &&
               data?.minimaxUpdatedAt &&
               data.minimaxObservedAt !== data.minimaxUpdatedAt && (

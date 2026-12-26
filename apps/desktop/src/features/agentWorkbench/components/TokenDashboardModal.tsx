@@ -26,7 +26,7 @@ export const TokenDashboardModal: React.FC<TokenDashboardModalProps> = ({
   onClose,
 }) => {
   const {
-    usageSync, usageSyncError, isSyncingUsage, syncUsage,
+    usageSync, usageSyncError, usageRevision, isManualSyncingUsage, syncUsage,
     tokenStats,
     tokenRecords,
     tokenFilter,
@@ -41,7 +41,8 @@ export const TokenDashboardModal: React.FC<TokenDashboardModalProps> = ({
   } = useAgentWorkbenchStore(useShallow(state => ({
     usageSync: state.usageSync,
     usageSyncError: state.usageSyncError,
-    isSyncingUsage: state.isSyncingUsage,
+    usageRevision: state.usageRevision,
+    isManualSyncingUsage: state.isManualSyncingUsage,
     syncUsage: state.syncUsage,
     tokenStats: state.tokenStats,
     tokenRecords: state.tokenRecords,
@@ -61,15 +62,16 @@ export const TokenDashboardModal: React.FC<TokenDashboardModalProps> = ({
   const billingInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (isOpen) void loadAgents();
-  }, [isOpen, loadAgents]);
+    if (isOpen) {
+      void loadAgents();
+      void loadTokenStats();
+    }
+  }, [isOpen, loadAgents, loadTokenStats]);
 
   useEffect(() => {
-    if (isOpen) {
-      void loadTokenStats();
-      void loadTokenRecords();
-    }
-  }, [isOpen, usageSync?.syncedAt, loadTokenStats, loadTokenRecords]);
+    // 同步完成后 store 已刷新汇总，这里只取当前筛选下的明细。
+    if (isOpen) void loadTokenRecords();
+  }, [isOpen, usageRevision, loadTokenRecords]);
 
   if (!isOpen) return null;
 
@@ -146,10 +148,18 @@ export const TokenDashboardModal: React.FC<TokenDashboardModalProps> = ({
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           <section className="rounded-xl border border-neutral-700 p-3 space-y-2" data-testid="agent-usage-coverage">
-            <div className="flex justify-between text-xs"><span>本机每 15 秒采集 · Codex 账号每 5 分钟检查</span><button disabled={isSyncingUsage} onClick={() => void syncUsage(true)}>{isSyncingUsage ? '采集中…' : '立即同步所有来源'}</button></div>
-            <p className="text-[11px] text-neutral-400">累计按工具汇总账号用量、官方账单和本机记录。同一账单日只入账一次。</p>
+            <div className="flex justify-between text-xs"><span>同步状态</span><button disabled={isManualSyncingUsage} onClick={() => void syncUsage(true)}>{isManualSyncingUsage ? '采集中…' : '立即同步'}</button></div>
             {usageSyncError && <p role="alert" className="text-xs text-amber-400">{usageSyncError}</p>}
-            {usageSync?.coverage.map(c => <div key={c.agentId} className="text-[11px] text-neutral-400"><strong className="text-neutral-200">{displayAgent(c.agentId)}</strong> · {({ synced: '已同步', partial: '部分可读', unavailable: '用量暂不可获取', error: '采集失败' })[c.status]}<span className="ml-2">{c.detail}</span></div>)}
+            {usageSync && (
+              <details className="text-[11px] text-neutral-400">
+                <summary className="cursor-pointer">
+                  {usageSync.coverage.filter(c => c.status === 'synced').length} 个工具已同步
+                  {usageSync.coverage.some(c => c.status === 'error' || c.status === 'partial') && ' · 部分未同步'}
+                  {' · 查看详情'}
+                </summary>
+                {usageSync.coverage.map(c => <div key={c.agentId} className="text-[11px] text-neutral-400"><strong className="text-neutral-200">{displayAgent(c.agentId)}</strong> · {({ synced: '已同步', partial: '部分可读', unavailable: '用量暂不可获取', error: '采集失败' })[c.status]}<span className="ml-2">{c.detail}</span></div>)}
+              </details>
+            )}
           </section>
           {/* Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -179,7 +189,6 @@ export const TokenDashboardModal: React.FC<TokenDashboardModalProps> = ({
               <div className="text-2xl font-bold text-neutral-100 font-mono" data-testid="token-stat-input">
                 {formatTokens(tokenStats?.totalInputTokens)}
               </div>
-              <div className="text-[11px] text-neutral-500 mt-1">Prompt / 上下文输入</div>
             </div>
 
             <div className="bg-neutral-800/40 border border-neutral-800 p-4 rounded-xl">
@@ -190,7 +199,6 @@ export const TokenDashboardModal: React.FC<TokenDashboardModalProps> = ({
               <div className="text-2xl font-bold text-neutral-100 font-mono" data-testid="token-stat-cached">
                 {formatTokens(tokenStats?.totalCachedTokens)}
               </div>
-              <div className="text-[11px] text-neutral-500 mt-1">Prompt Cache Read</div>
             </div>
 
             <div className="bg-neutral-800/40 border border-neutral-800 p-4 rounded-xl">
@@ -201,7 +209,6 @@ export const TokenDashboardModal: React.FC<TokenDashboardModalProps> = ({
               <div className="text-2xl font-bold text-neutral-100 font-mono" data-testid="token-stat-output">
                 {formatTokens(tokenStats?.totalOutputTokens)}
               </div>
-              <div className="text-[11px] text-neutral-500 mt-1">Completion 回复输出</div>
             </div>
           </div>
 
@@ -353,8 +360,7 @@ export const TokenDashboardModal: React.FC<TokenDashboardModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3 border-t border-neutral-800 bg-neutral-900/80 text-xs text-neutral-400">
-          <div>按来源与原始运行 ID 严格去重，多次重复导入总量绝不翻倍。</div>
+        <div className="flex items-center justify-end px-6 py-3 border-t border-neutral-800 bg-neutral-900/80 text-xs text-neutral-400">
           <button
             onClick={onClose}
             className="px-4 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded-lg transition-colors"

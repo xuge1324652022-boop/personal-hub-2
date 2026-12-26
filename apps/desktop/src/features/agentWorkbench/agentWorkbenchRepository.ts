@@ -192,7 +192,7 @@ export interface CreditUsagePayload {
   minimaxNextExpiry?: MiniMaxExpiryPayload | null;
   minimaxUpdatedAt?: number | null;
   minimaxObservedAt?: number | null;
-  qoder: { used: number; total: number; remaining: number; observedAt: number } | null;
+  qoder: { used: number; total: number; remaining: number; observedAt: number; planInactive?: boolean } | null;
 }
 
 export interface CreditSyncPayload {

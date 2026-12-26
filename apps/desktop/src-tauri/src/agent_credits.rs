@@ -81,8 +81,22 @@ const QODER_BG_TIMEOUT: Duration = Duration::from_secs(20);
 const QODER_BG_POLL_INTERVAL: Duration = Duration::from_millis(500);
 const QODER_BG_FLUSH_WAIT: Duration = Duration::from_millis(300);
 
-const MINIMAX_CREDIT_DETAILS_PREFIX: &str = "https://agent.minimax.cn/minimax-cloud/api/v1/credit/details";
-const MINIMAX_SIGNIN_STATUS_PREFIX: &str = "https://agent.minimax.cn/minimax-cloud/api/v1/signin/status";
+/// MiniMax 桌面端自 2026-12 起由 agent.minimax.cn 迁移到 code.minimax.cn，新旧域名的缓存都需识别。
+const MINIMAX_API_HOSTS: &[&str] = &["agent.minimax.cn", "code.minimax.cn"];
+const MINIMAX_CREDIT_DETAILS_PATH: &str = "/minimax-cloud/api/v1/credit/details";
+const MINIMAX_SIGNIN_STATUS_PATH: &str = "/minimax-cloud/api/v1/signin/status";
+
+/// 判断 Chromium 缓存键是否指向官方域名下的指定接口（路径后只允许查询串或结束）。
+fn minimax_cache_key_matches(key: &str, path: &str) -> bool {
+  MINIMAX_API_HOSTS.iter().any(|host| {
+    let url = format!("https://{host}{path}");
+    key.match_indices(&url).any(|(start, _)| {
+      let before_ok = start == 0 || key.as_bytes()[start - 1] == b'/';
+      let after_ok = matches!(key.as_bytes().get(start + url.len()), None | Some(b'?') | Some(b'#'));
+      before_ok && after_ok
+    })
+  })
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -91,6 +105,9 @@ pub struct QoderCredits {
   total: f64,
   remaining: f64,
   observed_at: i64,
+  /// 账号当前没有生效的额度包（如体验额度到期后服务端返回 0/0/0）。
+  #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+  plan_inactive: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -213,7 +230,8 @@ fn qoder_snapshot(line: &str) -> Option<QoderCredits> {
       .filter(|value| value.is_finite() && *value >= 0.0)
   };
   let plan = usage.get("userQuota")?;
-  let add_on = usage.get("addOnQuota").filter(|quota| !quota.is_null());
+  // 新版客户端在没有附加额度包时写入字符串 "missing"，只有对象才计入。
+  let add_on = usage.get("addOnQuota").filter(|quota| quota.is_object());
   let amount = |field| {
     let extra = match add_on {
       Some(quota) => read(quota, field)?,
@@ -221,11 +239,14 @@ fn qoder_snapshot(line: &str) -> Option<QoderCredits> {
     };
     Some(read(plan, field)? + extra)
   };
+  let total = amount("total")?;
+  let user_type_invalid = usage.get("userType").and_then(Value::as_str) == Some("invalid");
   Some(QoderCredits {
     used: amount("used")?,
-    total: amount("total")?,
+    total,
     remaining: amount("remaining")?,
     observed_at,
+    plan_inactive: user_type_invalid || total <= 0.0,
   })
 }
 
@@ -318,18 +339,33 @@ fn scan_qoder_logs() -> QoderScanOutcome {
   scan_qoder_logs_in(&root, &mut cache)
 }
 
-fn read_stored_qoder_observed_at(conn: &Connection, profile_id: &str) -> Result<Option<i64>, String> {
-  conn
+fn read_stored_qoder_snapshot(conn: &Connection, profile_id: &str) -> Result<Option<QoderCredits>, String> {
+  let raw: Option<String> = conn
     .query_row(
-      "SELECT observed_at FROM agent_qoder_credit_snapshot WHERE profile_id=?1",
+      "SELECT data FROM agent_qoder_credit_snapshot WHERE profile_id=?1",
       [profile_id],
       |row| row.get(0),
     )
     .optional()
+    .map_err(|e| e.to_string())?;
+  raw
+    .map(|text| serde_json::from_str(&text))
+    .transpose()
     .map_err(|e| e.to_string())
 }
 
 fn save_qoder_snapshot(conn: &Connection, profile_id: &str, snapshot: &QoderCredits) -> Result<bool, String> {
+  let mut stored = snapshot.clone();
+  // 额度包失效后服务端只返回 0/0/0：保留历史已用数值，仅推进观测时间并标记失效。
+  if snapshot.plan_inactive && snapshot.total <= 0.0 && snapshot.used <= 0.0
+    && let Some(previous) = read_stored_qoder_snapshot(conn, profile_id).ok().flatten()
+    && (previous.total > 0.0 || previous.used > 0.0)
+  {
+    stored.used = previous.used;
+    stored.total = previous.total;
+    stored.remaining = previous.remaining;
+  }
+  let snapshot = &stored;
   let raw = serde_json::to_string(snapshot).map_err(|e| e.to_string())?;
   conn
     .execute(
@@ -344,10 +380,11 @@ fn save_qoder_snapshot(conn: &Connection, profile_id: &str, snapshot: &QoderCred
 
 fn build_qoder_passive_status(
   scan: &QoderScanOutcome,
-  stored_observed_at: Option<i64>,
+  stored: Option<&QoderCredits>,
   updated: bool,
   checked_at: i64,
 ) -> PlatformSyncStatus {
+  let stored_observed_at = stored.map(|q| q.observed_at);
   if let Some(err) = &scan.read_error {
     return PlatformSyncStatus {
       status: "error".into(),
@@ -451,7 +488,8 @@ fn sync_qoder_active(conn: &Connection, profile_id: &str) -> Result<PlatformSync
   if let Some(snapshot) = &initial_scan.snapshot {
     updated_from_existing = save_qoder_snapshot(conn, profile_id, snapshot)?;
   }
-  let before_observed_at = read_stored_qoder_observed_at(conn, profile_id)?;
+  let before_snapshot = read_stored_qoder_snapshot(conn, profile_id)?;
+  let before_observed_at = before_snapshot.as_ref().map(|q| q.observed_at);
   let checked_at = now_ms();
 
   if let Some(err) = initial_scan.read_error {
@@ -512,7 +550,7 @@ fn sync_qoder_active(conn: &Connection, profile_id: &str) -> Result<PlatformSync
       hint: if updated_from_existing {
         None
       } else {
-        Some("已读取当前最新日志；如需强制拉新，可在 Qoder 内查看用量或关闭 Qoder 后再点同步".into())
+        Some("请在 Qoder 查看用量后重试".into())
       },
     });
   }
@@ -525,7 +563,8 @@ fn sync_qoder_active(conn: &Connection, profile_id: &str) -> Result<PlatformSync
         if let Some(snapshot) = &scan.snapshot {
           updated_bg = save_qoder_snapshot(conn, profile_id, snapshot)?;
         }
-        let after_observed_at = read_stored_qoder_observed_at(conn, profile_id)?;
+        let after_snapshot = read_stored_qoder_snapshot(conn, profile_id)?;
+        let after_observed_at = after_snapshot.as_ref().map(|q| q.observed_at);
         let done_at = now_ms();
         let cleanup_hint = (!clean_exit).then(|| {
           format!("检测到仍有约 {remaining} 个 Qoder 后台进程未退出，请在任务管理器确认")
@@ -576,7 +615,7 @@ fn sync_qoder_active(conn: &Connection, profile_id: &str) -> Result<PlatformSync
   {
     Ok(build_qoder_passive_status(
       &initial_scan,
-      before_observed_at,
+      before_snapshot.as_ref(),
       updated_from_existing,
       checked_at,
     ))
@@ -925,7 +964,7 @@ fn build_trae_status(
     } else {
       "无新记录".into()
     },
-    hint: Some("CSV 存到下载目录后自动导入。".into()),
+    hint: stale.then(|| "导出 CSV 到下载目录。".into()),
   }
 }
 
@@ -1238,8 +1277,8 @@ fn parse_minimax_blockfile(dir: &Path) -> MiniMaxParsedCache {
         }
       };
       let key_text = String::from_utf8_lossy(&key_bytes);
-      let is_credit = key_text.contains(MINIMAX_CREDIT_DETAILS_PREFIX);
-      let is_signin = !is_credit && key_text.contains(MINIMAX_SIGNIN_STATUS_PREFIX);
+      let is_credit = minimax_cache_key_matches(&key_text, MINIMAX_CREDIT_DETAILS_PATH);
+      let is_signin = !is_credit && minimax_cache_key_matches(&key_text, MINIMAX_SIGNIN_STATUS_PATH);
       if !is_credit && !is_signin {
         continue;
       }
@@ -1773,7 +1812,7 @@ pub async fn agent_credit_usage(
     let trae_status = build_trae_status(&trae_scan, &raw.trae, checked_at, download_dir.is_some());
     let qoder_status = build_qoder_passive_status(
       &qoder_scan,
-      raw.qoder.as_ref().map(|q| q.observed_at),
+      raw.qoder.as_ref(),
       qoder_updated,
       checked_at,
     );
@@ -1828,9 +1867,14 @@ pub async fn agent_credit_sync(
 
   let usage = tokio::task::spawn_blocking(move || -> Result<CreditUsage, String> {
     let mut conn = repo.open_connection()?;
-    let trae_scan = scan_trae_all(&repo, &mut conn, &profile_for_task, download_dir.as_deref());
-    let minimax_scan = scan_minimax(&conn, &profile_for_task)?;
-    let qoder_status = sync_qoder_active(&conn, &profile_for_task)?;
+    // Qoder 可能等待客户端刷新；并行读取本机明细，各线程独立连接，汇合后再读快照。
+    let (trae_scan, minimax_scan, qoder_status) = std::thread::scope(|scope| {
+      let qoder = scope.spawn(|| sync_qoder_active(&repo.open_connection()?, &profile_for_task));
+      let trae = scan_trae_all(&repo, &mut conn, &profile_for_task, download_dir.as_deref());
+      let minimax = scan_minimax(&conn, &profile_for_task)?;
+      let status = qoder.join().map_err(|_| "Qoder 同步异常".to_string())??;
+      Ok::<_, String>((trae, minimax, status))
+    })?;
     let checked_at = now_ms();
     let raw = read_raw_snapshot(&conn, &profile_for_task)?;
     let trae_status = build_trae_status(&trae_scan, &raw.trae, checked_at, download_dir.is_some());
@@ -2029,7 +2073,7 @@ mod tests {
     write_entry(
       &mut data_1,
       2,
-      "1/0/https://agent.minimax.cn/minimax-cloud/api/v1/signin/status?biz_id=3",
+      "1/0/https://code.minimax.cn/minimax-cloud/api/v1/signin/status?biz_id=3",
       hdr_signin.len(),
       make_block_addr(2, 1, hdr_signin_block as u32),
       br_bytes.len(),
@@ -2295,6 +2339,44 @@ mod tests {
     assert!(status.detail.contains("+400"));
     assert_eq!(status.source_observed_at, Some(old_obs));
     assert!(status.hint.unwrap().contains("积分明细"));
+  }
+
+  #[test]
+  fn minimax_cache_keys_accept_new_code_domain_and_reject_lookalikes() {
+    let credit = MINIMAX_CREDIT_DETAILS_PATH;
+    assert!(minimax_cache_key_matches("1/0/https://agent.minimax.cn/minimax-cloud/api/v1/credit/details?page_number=1", credit));
+    assert!(minimax_cache_key_matches("1/0/https://code.minimax.cn/minimax-cloud/api/v1/credit/details?page_size=20", credit));
+    assert!(minimax_cache_key_matches("https://code.minimax.cn/minimax-cloud/api/v1/credit/details", credit));
+    assert!(!minimax_cache_key_matches("1/0/https://code.minimax.cn/minimax-cloud/api/v1/credit/details-extra", credit));
+    assert!(!minimax_cache_key_matches("1/0/https://evil.example/?https://code.minimax.cn/minimax-cloud/api/v1/credit/details", credit));
+    assert!(!minimax_cache_key_matches("1/0/https://code.minimax.cn.evil.example/minimax-cloud/api/v1/credit/details", credit));
+  }
+
+  #[test]
+  fn qoder_missing_add_on_and_inactive_plan_keep_history() {
+    let active = r#"[2026-12-18T06:24:00.000Z] [INFO] 用量响应摘要 {"operation":"account.getQuotaUsage","status":200,"qoderUsage":{"userType":"personal","usageType":"credits","userQuota":{"total":100,"used":100,"remaining":0,"cap":"missing"},"addOnQuota":"missing"}}"#;
+    let snapshot = qoder_snapshot(active).expect("字符串 missing 的附加包不应导致解析失败");
+    assert_eq!((snapshot.used, snapshot.total, snapshot.remaining, snapshot.plan_inactive), (100.0, 100.0, 0.0, false));
+
+    let inactive_line = r#"[2026-12-25T10:34:39.510Z] [INFO] 用量响应摘要 {"operation":"account.getQuotaUsage","status":200,"qoderUsage":{"userType":"invalid","usageType":"credits","isQuotaExceeded":true,"userQuota":{"total":0,"used":0,"remaining":0,"cap":"missing","available":"missing"},"addOnQuota":"missing","orgResourcePackage":"missing"},"enterpriseUsage":"missing"}"#;
+    let inactive = qoder_snapshot(inactive_line).expect("失效额度也应解析出快照");
+    assert!(inactive.plan_inactive);
+
+    let conn = in_memory_credit_db();
+    assert!(save_qoder_snapshot(&conn, "p", &snapshot).unwrap());
+    assert!(save_qoder_snapshot(&conn, "p", &inactive).unwrap());
+    let stored = read_raw_snapshot(&conn, "p").unwrap().qoder.unwrap();
+    assert_eq!((stored.used, stored.total, stored.remaining), (100.0, 100.0, 0.0), "失效额度不得清零历史记录");
+    assert!(stored.plan_inactive);
+    assert_eq!(stored.observed_at, inactive.observed_at);
+    assert!(!save_qoder_snapshot(&conn, "p", &inactive).unwrap(), "同一时间戳不应重复记为更新");
+    let json = serde_json::to_value(&stored).unwrap();
+    assert_eq!(json["planInactive"], true);
+
+    // 没有历史记录时如实保存 0/0/0。
+    let fresh = in_memory_credit_db();
+    assert!(save_qoder_snapshot(&fresh, "p", &inactive).unwrap());
+    assert_eq!(read_raw_snapshot(&fresh, "p").unwrap().qoder.unwrap().total, 0.0);
   }
 
   #[cfg(windows)]

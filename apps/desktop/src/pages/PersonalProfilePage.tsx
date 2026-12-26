@@ -144,8 +144,9 @@ function ProfileAgentUsage({ daily, platformStats, loading, failed, onSyncToken,
 export function PersonalProfilePage() {
   const queryClient = useQueryClient();
   const usageSync = useAgentWorkbenchStore((s) => s.usageSync);
+  const usageRevision = useAgentWorkbenchStore((s) => s.usageRevision);
   const activeProfileId = useAgentWorkbenchStore((s) => s.activeProfileId);
-  const isSyncingUsage = useAgentWorkbenchStore((s) => s.isSyncingUsage);
+  const isManualSyncingUsage = useAgentWorkbenchStore((s) => s.isManualSyncingUsage);
   const syncUsage = useAgentWorkbenchStore((s) => s.syncUsage);
   const user = useAuthStore((state) => state.user);
   const authStatus = useAuthStore((state) => state.status);
@@ -253,7 +254,7 @@ export function PersonalProfilePage() {
   };
 
   const usageReady = isDesktopRuntime && authReady && activeProfileId === (currentUserId ?? 'user:current');
-  const usageVersion = usageReady ? usageSync?.syncedAt : undefined;
+  const usageVersion = usageReady ? usageRevision : 0;
   const lastUsageVersion = useRef(usageVersion);
   const tokens = useQuery({
     queryKey: ['agent-workbench', 'platform-token-stats', activeProfileId],
@@ -332,15 +333,16 @@ export function PersonalProfilePage() {
   }, [activeProfileId, usageReady]);
 
   const syncProfileTokens = useCallback(async () => {
+    const beforeRevision = useAgentWorkbenchStore.getState().usageRevision;
     await syncUsage(true);
     const state = useAgentWorkbenchStore.getState();
-    if (state.activeProfileId === activeProfileId && state.usageSync?.syncedAt === usageVersion) {
+    if (state.activeProfileId === activeProfileId && state.usageRevision === beforeRevision) {
       await Promise.all([
         refreshTokens({ cancelRefetch: false }),
         refreshActivity({ cancelRefetch: false }),
       ]);
     }
-  }, [syncUsage, activeProfileId, usageVersion, refreshTokens, refreshActivity]);
+  }, [syncUsage, activeProfileId, refreshTokens, refreshActivity]);
 
   const refresh = () => {
     if (usageReady) void syncProfileTokens();
@@ -376,7 +378,7 @@ export function PersonalProfilePage() {
     tokens.isFetching ||
     activity.isFetching ||
     gaming.isFetching ||
-    isSyncingUsage ||
+    isManualSyncingUsage ||
     isSyncingSuunto ||
     localPortfolioQuery.isFetching;
 

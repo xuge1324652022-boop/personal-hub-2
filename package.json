@@ -1,6 +1,6 @@
 {
   "name": "personal-hub-monorepo",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Personal Hub Desktop - AI 驱动的个人数字工作台",
   "workspaces": [
@@ -14,7 +14,8 @@
     "test:functions": "npx tsx scripts/run-function-tests.mts",
     "tauri": "npm run tauri --workspace=@personal-hub/desktop --",
     "lint": "eslint .",
-    "test": "npm run test:functions && tsc --noEmit -p apps/desktop/tsconfig.json"
+    "test:agent-workbench": "tsx apps/desktop/src/features/agentWorkbench/__tests__/agent-workbench.test.ts",
+    "test": "npm run test:agent-workbench && npm run test:functions && tsc --noEmit -p apps/desktop/tsconfig.json"
   },
   "keywords": [
     "personal-hub",

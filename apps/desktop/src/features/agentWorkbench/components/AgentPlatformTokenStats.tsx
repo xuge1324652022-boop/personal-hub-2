@@ -58,12 +58,12 @@ const idle: CreditSyncBannerState = { phase: 'idle' };
 export function AgentPlatformTokenStats({
   platformStats, loading, failed, peak, onSyncToken, onOpenAuditModal, onCreditSyncStateChange, children,
 }: AgentPlatformTokenStatsProps) {
-  const { agents, usageSync, usageSyncError, isSyncingUsage, activeProfileId } =
+  const { agents, usageSync, usageSyncError, isManualSyncingUsage, activeProfileId } =
     useAgentWorkbenchStore(useShallow((state) => ({
       agents: state.agents,
       usageSync: state.usageSync,
       usageSyncError: state.usageSyncError,
-      isSyncingUsage: state.isSyncingUsage,
+      isManualSyncingUsage: state.isManualSyncingUsage,
       activeProfileId: state.activeProfileId,
     })));
   const queryClient = useQueryClient();
@@ -160,13 +160,13 @@ export function AgentPlatformTokenStats({
           <button
             type="button"
             onClick={() => void onSyncToken()}
-            disabled={isSyncingUsage}
+            disabled={isManualSyncingUsage}
             data-testid="sync-token-button"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition disabled:opacity-50 text-neutral-700 dark:text-neutral-300"
             title="检查账号累计并同步本机日志"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncingUsage ? 'animate-spin' : ''}`} />
-            {isSyncingUsage ? '正在同步…' : '同步 Token'}
+            <RefreshCw className={`w-3.5 h-3.5 ${isManualSyncingUsage ? 'animate-spin' : ''}`} />
+            {isManualSyncingUsage ? '正在同步…' : '同步 Token'}
           </button>
           <button
             type="button"
@@ -177,7 +177,7 @@ export function AgentPlatformTokenStats({
             title="刷新 Qoder，扫描 MiniMax 和 TRAE"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${visibleCreditState.phase === 'syncing' ? 'animate-spin' : ''}`} />
-            {visibleCreditState.phase === 'syncing' ? '后台同步中…' : '同步平台积分'}
+            {visibleCreditState.phase === 'syncing' ? '同步中…' : '同步平台积分'}
           </button>
           <button
             type="button"
@@ -187,7 +187,7 @@ export function AgentPlatformTokenStats({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-dashed border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition text-neutral-600 dark:text-neutral-400"
             title="导入 TRAE 用量 CSV"
           >
-            手动导入 TRAE CSV
+            导入 TRAE CSV
           </button>
           <input
             ref={csvInputRef}
@@ -202,7 +202,7 @@ export function AgentPlatformTokenStats({
               onClick={() => onOpenAuditModal()}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-900 dark:bg-neutral-100 hover:bg-neutral-800 dark:hover:bg-white text-white dark:text-neutral-900 transition shadow-sm"
             >
-              用量审计明细
+              用量明细
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
         </div>
